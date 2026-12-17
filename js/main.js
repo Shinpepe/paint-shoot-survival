@@ -1,60 +1,132 @@
 import * as THREE from 'three';
-import { buildMap } from './map.js';
+import { buildMap, SPAWNS } from './map.js';
 import { me, T, look, spawnMe, updatePlayer } from './player.js';
-import { buildPaint, updatePaint } from './paint.js';
-import { GUN, gun, buildGun, updateGun, spreadNow } from './gun.js';
-import { buildTargets, targetList, updateTargets } from './target.js';
-import { wake, play } from './sound.js';
+import { buildPaint, updatePaint, spawnShot } from './paint.js';
+import { GUN, gun, buildGun, updateGun, spreadNow, setGunColor, showGun } from './gun.js';
+import { buildTargets, targetList, updateTargets, showTargets } from './target.js';
+import { buildCrew, updateCrew, crewTargets, crewSpots, crewDown, crewReset } from './crew.js';
+import { N, GOAL, COLORS, hooks, player, colorOf, newCode, netOpen, netLeave, startMatch, sendShot, sendSnap } from './net.js';
+import { wake, play, playAt, ear } from './sound.js';
+import { LOBBY, SHOW, buildLobby, updateLobby, lobbyCam } from './lobby.js';
 
-const $ = s => document.querySelector(s), GOAL = 10, FOV = 80;
+const $ = s => document.querySelector(s), FOV = 80;
 const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.toneMapping = THREE.NeutralToneMapping; renderer.toneMappingExposure = 1.05;
 document.body.prepend(renderer.domElement);
-const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(FOV, 1, 0.05, 200); camera.rotation.order = 'YXZ'; scene.add(camera);
+const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(FOV, 1, 0.05, 200); camera.rotation.order = 'YXZ'; scene.add(camera); ear.cam = camera;
 const fit = () => { renderer.setSize(innerWidth, innerHeight); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); };
 addEventListener('resize', fit); fit();
 
-/* 혼자 연습: 첫 발을 쏜 순간부터 과녁 10개를 맞힐 때까지의 시간 */
-const run = { n: 0, t: 0, on: false, done: false, best: 0 }; let markT = 0;
+/* 혼자 연습 기록 */
+const run = { n: 0, t: 0, on: false, done: false, best: 0 }; let markT = 0, killer = '', stage = 'pick';
 const reset = () => { run.n = run.t = gun.shots = 0; run.on = run.done = false; };
-function onHit() {
-  play('hit'); markT = 0.15; if (!run.on) return;
-  if (++run.n >= GOAL) { run.on = false; run.done = true; run.best = run.best ? Math.min(run.best, run.t) : run.t; }
-}
-buildMap(scene); buildPaint(scene); buildGun(camera, 0xff4f7b); spawnMe(0); buildTargets(scene, onHit);
+const mark = () => { play('hit'); markT = 0.15; };
+function onTarget() { mark(); if (run.on && ++run.n >= GOAL) { run.on = false; run.done = true; run.best = run.best ? Math.min(run.best, run.t) : run.t; } }
+me.in = false; me.down = 0;
+buildMap(scene); buildPaint(scene); buildGun(camera, COLORS[0]); buildTargets(scene, onTarget); buildCrew(scene, mark);
+buildLobby(scene); showTargets(false);
 
-/* 입력 */
-const keys = {}, input = { fire: false, aim: false, reload: false }, cv = renderer.domElement, locked = () => document.pointerLockElement === cv;
+/* 다시 나오기: 상대에게서 먼 자리. 시작할 때는 각자 정해진 자리 */
+function respawn(i) {
+  if (i === undefined) { const foes = crewSpots(); let top = -1; SPAWNS.forEach(([x, z], k) => { const d = (foes.length ? Math.min(...foes.map(f => Math.hypot(f.x - x, f.z - z))) : 0) + Math.random() * 5; if (d > top) { top = d; i = k; } }); }
+  spawnMe(i); me.down = 0; me.crouched = false; me.eye = 1.6; gun.ammo = GUN.mag; gun.reloadT = 0; gun.bloom = 0;
+}
+function feed(text) { const d = document.createElement('div'); d.textContent = text; $('#feed').append(d); setTimeout(() => d.remove(), 5000); }
+const nameOf = id => (player(id) || { name: '누군가' }).name;
+const multi = () => N.mode !== 'solo';
+gun.onShot = (p, v, o) => { if (multi()) sendShot(p, v, o); };
+
+hooks.change = ui;
+hooks.begin = () => { crewReset(); if (me.in) respawn((player(N.self) || { slot: 0 }).slot); feed(`시작! 먼저 ${GOAL}점`); play('click'); };
+hooks.kill = d => {
+  feed(`${nameOf(d.by)} → ${nameOf(d.to)}`);
+  if (d.to !== N.self) { crewDown(d.to); return; }
+  if (me.down <= 0) { me.down = 3; killer = nameOf(d.by); play('hit'); }
+};
+const _p = new THREE.Vector3(), _v = new THREE.Vector3(), _o = new THREE.Vector3();
+hooks.shot = (d, id) => { _p.fromArray(d.p); spawnShot(_p, _v.fromArray(d.v), _o.fromArray(d.o), colorOf(id), GUN.drop, id); playAt('pop', _p, 1.2); };
+hooks.left = msg => { quit(); N.err = msg; ui(); };
+
+/* ── 메뉴 ── */
+const cv = renderer.domElement, locked = () => document.pointerLockElement === cv;
+function quit() { netLeave(); stage = 'pick'; me.in = false; showTargets(false); if (locked()) document.exitPointerLock(); ui(); }
+const el = (tag, text, cls) => { const e = document.createElement(tag); if (text) e.textContent = text; if (cls) e.className = cls; return e; };
+const css = c => '#' + c.toString(16).padStart(6, '0');
+/* 방 명단: 네 자리를 색과 함께 보여 준다 */
+function roster() {
+  if (!multi()) return []; if (!N.ps.length) return [el('div', N.err ? '' : '방을 찾는 중', 'no')];
+  return COLORS.map((c, s) => {
+    const p = N.ps.find(q => q.slot === s), row = el('div', '', p ? '' : 'no'), dot = el('i'); if (p) dot.style.background = css(c);
+    row.append(dot, el('span', p ? p.name : '빈자리')); if (p) row.append(el('small', [p.id === N.host && '방장', p.id === N.self && '나'].filter(Boolean).join(' · '))); return row;
+  });
+}
+function ui() {
+  const m = multi(), host = N.mode === 'host', first = host && N.phase !== 'play';
+  $('#menu').style.display = locked() ? 'none' : ''; $('#pick').style.display = stage === 'pick' ? '' : 'none'; $('#room').style.display = stage === 'pick' ? 'none' : '';
+  $('#codeT').textContent = m ? N.code : '혼자 연습'; $('#bLink').style.display = m ? '' : 'none'; $('#list').replaceChildren(...roster());
+  $('#bStart').style.display = host ? '' : 'none'; $('#bStart').className = first ? 'p' : ''; $('#bStart').textContent = N.phase === 'warm' ? '게임 시작' : '다시 시작';
+  $('#bPlay').className = first ? '' : 'p'; $('#bPlay').disabled = m && !player(N.self); $('#bPlay').textContent = me.in ? '계속하기' : m && N.phase === 'warm' ? '몸풀기' : '들어가기';
+  $('#note').textContent = N.err; gun.by = N.self; setGunColor(m ? colorOf(N.self) : COLORS[0]);
+  $('#board').replaceChildren(...(m && me.in ? N.ps : []).map(p => { const s = el('span', `${p.name} ${p.score}`, p.id === N.self ? 'me' : ''); s.style.background = css(COLORS[p.slot]); return s; }));
+}
+const lineup = () => me.in ? [] : stage === 'pick' ? SHOW : multi() && N.ps.length ? N.ps : [{ id: 'me', slot: 0, name: '' }];
+const myName = () => { const n = $('#name').value.trim(); try { localStorage.setItem('paint-name', n); } catch (e) {} return n; };
+try { $('#name').value = localStorage.getItem('paint-name') || ''; } catch (e) {}
+$('#code').value = (new URLSearchParams(location.search).get('code') || '').toUpperCase().slice(0, 5);
+$('#menu').addEventListener('click', e => { if (e.target.closest('button')) { wake(); play('click'); } });
+$('#bSolo').onclick = () => { netLeave(); stage = 'solo'; reset(); ui(); };
+$('#bHost').onclick = () => { stage = 'room'; netOpen('host', newCode(), myName()); };
+$('#bJoin').onclick = () => { const c = $('#code').value.trim().toUpperCase(); if (c.length !== 5) { $('#note').textContent = '초대 코드 5자리를 넣자'; return; } stage = 'room'; netOpen('guest', c, myName()); };
+$('#code').onkeydown = e => { if (e.key === 'Enter') $('#bJoin').click(); };
+$('#bQuit').onclick = quit; $('#bStart').onclick = () => { startMatch(); $('#bPlay').click(); };
+$('#bLink').onclick = () => { const u = location.origin + location.pathname + '?code=' + N.code; if (navigator.clipboard) navigator.clipboard.writeText(u).then(() => { $('#note').textContent = '링크를 복사했다'; }).catch(() => prompt('복사해서 보내자', u)); else prompt('복사해서 보내자', u); };
+$('#bPlay').onclick = () => { wake(); const p = cv.requestPointerLock(); if (p && p.catch) p.catch(() => { $('#note').textContent = '잠시 뒤 다시 눌러 보자'; }); };
+
+/* ── 입력 ── */
+const keys = {}, input = { fire: false, aim: false, reload: false };
 const release = () => { for (const k in keys) keys[k] = false; input.fire = input.aim = false; };
-$('#start').onclick = () => { wake(); const p = cv.requestPointerLock(); if (p && p.catch) p.catch(() => {}); };
-document.addEventListener('pointerlockchange', () => { $('#start').style.display = locked() ? 'none' : ''; if (!locked()) release(); });
+document.addEventListener('pointerlockchange', () => { if (locked()) { if (!me.in) { me.in = true; showTargets(!multi()); respawn(); } } else release(); ui(); });
 addEventListener('blur', release); addEventListener('contextmenu', e => e.preventDefault());
-addEventListener('keydown', e => { if (!locked()) return; if (e.code === 'Space') e.preventDefault(); keys[e.code] = true; if (e.repeat) return; if (e.code === 'KeyR') input.reload = true; if (e.code === 'KeyT') reset(); });
+addEventListener('keydown', e => { if (!locked()) return; if (e.code === 'Space') e.preventDefault(); keys[e.code] = true; if (e.repeat) return; if (e.code === 'KeyR') input.reload = true; if (e.code === 'KeyT' && !multi()) reset(); if (e.code === 'Enter' && N.phase !== 'play') startMatch(); });
 addEventListener('keyup', e => { keys[e.code] = false; });
 addEventListener('mousedown', e => { if (!locked()) return; if (e.button === 0) input.fire = true; if (e.button === 2) input.aim = true; });
 addEventListener('mouseup', e => { if (e.button === 0) input.fire = false; if (e.button === 2) input.aim = false; });
-addEventListener('mousemove', e => { if (locked() && Math.abs(e.movementX) < 400 && Math.abs(e.movementY) < 400) look(e.movementX, e.movementY, camera.fov / FOV); });
+addEventListener('mousemove', e => { if (locked() && me.down <= 0 && Math.abs(e.movementX) < 400 && Math.abs(e.movementY) < 400) look(e.movementX, e.movementY, camera.fov / FOV); });
 
 function hud() {
+  const up = me.in && me.down <= 0, m = multi();
   $('#cross').style.setProperty('--g', Math.max(3, Math.tan(spreadNow()) / Math.tan(camera.fov * Math.PI / 360) * innerHeight / 2) + 'px');
-  $('#cross').style.opacity = 1 - gun.aim * 0.5; $('#mark').style.opacity = markT > 0 ? 1 : 0;
-  $('#ammo').textContent = gun.reloadT > 0 ? '재장전' : `${gun.ammo} / ${GUN.mag}`;
-  $('#score').textContent = run.done ? `기록 ${run.t.toFixed(1)}초 / 최고 ${run.best.toFixed(1)}초. T를 누르면 다시` : `${run.n} / ${GOAL}   ${run.t.toFixed(1)}초`;
+  $('#cross').style.opacity = up ? 1 - gun.aim * 0.5 : 0; $('#mark').style.opacity = markT > 0 ? 1 : 0;
+  $('#ammo').textContent = !up ? '' : gun.reloadT > 0 ? '재장전' : `${gun.ammo} / ${GUN.mag}`;
+  $('#score').textContent = !me.in ? '' : m ? (N.phase === 'end' ? `${nameOf(N.win)} 승리!${N.mode === 'host' ? ' Enter를 누르면 다시 시작' : ''}` : N.phase === 'warm' ? (N.mode === 'host' ? '몸풀기 중. Enter를 누르면 시작' : '몸풀기 중. 방장이 곧 시작한다') : `먼저 ${GOAL}점`)
+    : run.done ? `기록 ${run.t.toFixed(1)}초 / 최고 ${run.best.toFixed(1)}초. T를 누르면 다시` : `${run.n} / ${GOAL}   ${run.t.toFixed(1)}초`;
+  $('#big').textContent = me.in && me.down > 0 ? `탈락! ${killer}에게 맞았다\n${Math.ceil(me.down)}` : '';
 }
-let last = performance.now();
+const myBox = { id: '', box: {}, hit() { play('splat', 0.8); } };
+let last = performance.now(), time = 0;
 function loop(now) {
   requestAnimationFrame(loop);
-  const dt = Math.max(0, Math.min(0.05, (now - last) / 1000)); last = now;
-  if (locked()) {
-    updatePlayer(dt, keys, camera, input.aim); updateGun(dt, input, camera);
-    if (gun.shots > 0 && !run.on && !run.done) run.on = true;
-    if (run.on) run.t += dt;
-    updateTargets(dt); updatePaint(dt, targetList(), camera.position); markT -= dt;
-    camera.fov = FOV - 25 * gun.aim; camera.updateProjectionMatrix();
-  } else updatePlayer(0, keys, camera, false);
-  input.reload = false; hud(); renderer.render(scene, camera);
+  const dt = Math.max(0, Math.min(0.05, (now - last) / 1000)), m = multi(); last = now; time += dt;
+  updateLobby(lineup(), dt, time);
+  if (!me.in) lobbyCam(camera, time);
+  else if (locked() || m) {
+    if (me.down > 0) {
+      me.down -= dt; const k = Math.min(1, (3 - me.down) / 0.4); camera.position.y = me.pos.y + 1.6 - 1.2 * k * k; camera.rotation.z = 0.5 * k;
+      if (me.down <= 0) respawn();
+    }
+    if (me.down <= 0) { updatePlayer(dt, keys, camera, input.aim); updateGun(dt, input, camera); }
+    if (!m) { if (gun.shots > 0 && !run.on && !run.done) run.on = true; if (run.on) run.t += dt; }
+    camera.fov = FOV - 25 * gun.aim; markT -= dt;
+  }
+  if (m || locked()) {
+    if (m) updateCrew(dt); else updateTargets(dt);
+    const list = m ? [...crewTargets()] : targetList();
+    if (m && me.in && me.down <= 0) { const p = me.pos; myBox.id = N.self; Object.assign(myBox.box, { x0: p.x - 0.3, x1: p.x + 0.3, y0: p.y, y1: p.y + me.h, z0: p.z - 0.3, z1: p.z + 0.3 }); list.push(myBox); }
+    updatePaint(dt, list, camera.position); sendSnap(dt, me);
+  }
+  showGun(me.in && me.down <= 0); input.reload = false; camera.updateProjectionMatrix(); hud(); renderer.render(scene, camera);
 }
-requestAnimationFrame(loop);
+ui(); requestAnimationFrame(loop);
 /* 콘솔에서 값 바꿔 보기: T.run = 8, GUN.speed = 80 */
-Object.assign(window, { T, GUN, me });
+Object.assign(window, { T, GUN, me, LOBBY });

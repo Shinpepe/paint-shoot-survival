@@ -9,7 +9,7 @@ export function wake() {
 }
 function shape(src, vol, dur) {
   const t = ac.currentTime, g = ac.createGain(); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + 0.003); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-  src.connect(g); g.connect(out);
+  src.connect(g); if (side) { const p = ac.createStereoPanner(); p.pan.value = side; g.connect(p); p.connect(out); } else g.connect(out);
 }
 function puff(f0, f1, vol, dur) {
   const t = ac.currentTime, s = ac.createBufferSource(), f = ac.createBiquadFilter(); s.buffer = nb; s.loop = true; f.type = 'lowpass';
@@ -23,4 +23,11 @@ export function play(name, k = 1) {
   else if (name === 'hit') { tone(900, 1300, 0.25 * k, 0.07); puff(1800, 300, 0.4 * k, 0.12); }
   else if (name === 'step') puff(500, 150, 0.3 * k, 0.09);
   else if (name === 'click') tone(1100, 500, 0.12 * k, 0.04);
+}
+
+export const ear = { cam: null };
+let side = 0;
+export function playAt(name, pos, k = 1) {
+  if (!ac || !ear.cam) return; const c = ear.cam, e = c.matrixWorld.elements, x = pos.x - c.position.x, y = pos.y - c.position.y, z = pos.z - c.position.z, d = Math.hypot(x, y, z) || 1;
+  side = Math.max(-0.85, Math.min(0.85, (x * e[0] + z * e[2]) / d)); play(name, k / (1 + d * 0.12)); side = 0;
 }

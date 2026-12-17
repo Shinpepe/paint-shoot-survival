@@ -18,7 +18,7 @@ export function buildPaint(scene) {
   for (const m of [balls, decals]) { m.setColorAt(0, _c.set(0xffffff)); m.count = 0; m.frustumCulled = false; scene.add(m); }
 }
 /* off: 총구에서 나온 것처럼 보이게 하는 어긋남. 0.08초 동안 조준점 쪽으로 모인다 */
-export function spawnShot(p, v, off, color, drop) { shots.push({ p: p.clone(), v: v.clone(), off: off.clone(), c: color, drop, t: 0 }); }
+export function spawnShot(p, v, off, color, drop, by) { shots.push({ p: p.clone(), v: v.clone(), off: off.clone(), c: color, drop, by, t: 0 }); }
 function splash(p, n, color) {
   for (let i = 0; i < 9 && bits.length < 200; i++) bits.push({ p: p.clone(), v: new V3(Math.random() - 0.5, Math.random() * 0.8, Math.random() - 0.5).multiplyScalar(4).addScaledVector(n, 2), s: 0.012 + Math.random() * 0.02, t: 0, c: color });
 }
@@ -35,10 +35,10 @@ export function updatePaint(dt, targets, eye) {
     let best = null, who = null;
     for (const s of SOLIDS) { const h = segBox(o.p, _d, s); if (h && (!best || h.t < best.t)) best = h; }
     if (_d.y < 0 && o.p.y + _d.y < 0) { const t = -o.p.y / _d.y; if (!best || t < best.t) best = { t, n: 'y', s: 1 }; }
-    for (const g of targets) { const h = segBox(o.p, _d, g.box); if (h && (!best || h.t < best.t)) { best = h; who = g; } }
+    for (const g of targets) { if (g.id && g.id === o.by) continue; const h = segBox(o.p, _d, g.box); if (h && (!best || h.t < best.t)) { best = h; who = g; } }
     if (best) {
       o.p.addScaledVector(_d, best.t); _n.set(0, 0, 0); _n[best.n] = best.s; splash(o.p, _n, o.c);
-      if (who) who.hit(); else { decal(o.p, _n, o.c); play('splat', 1 / (1 + o.p.distanceTo(eye) * 0.15)); }
+      if (who) who.hit(o); else { decal(o.p, _n, o.c); play('splat', 1 / (1 + o.p.distanceTo(eye) * 0.15)); }
       shots.splice(i, 1);
     } else { o.p.add(_d); if (o.t > 3) shots.splice(i, 1); }
   }

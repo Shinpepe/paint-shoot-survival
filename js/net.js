@@ -1,0 +1,83 @@
+/* 방 연결 (P2P). 방장이 명단·점수를 맡고, 맞았는지는 쏜 사람 화면에서 정한다.
+   hello 들어가도 될까 · state 명단과 점수 · nope 거절 · snap 몸(초당 25번) · shot 쏜 탄 · hit 맞혔다(→방장) · kill 탈락(방장→모두) */
+const APP = 'paint-shoot-v1', V = 1, MAX = 4, HZ = 25, DELAY = 100, DOWN = 3000, SAFE = 1500;
+export const GOAL = 10, COLORS = [0xff4f7b, 0x2f9bff, 0xffa81f, 0x35c46a];
+export const N = { mode: 'solo', code: '', name: '', room: null, act: null, self: 'me', host: null, err: '', ps: [], phase: 'warm', win: null, round: 0, gen: 0, peers: new Map(), sendT: 0 };
+/* main.js 가 채운다 */
+export const hooks = { change() {}, begin() {}, kill() {}, shot() {}, left() {} };
+const dead = new Map(), ABC = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+const nm = s => (typeof s === 'string' ? s.trim().slice(0, 10) : '') || '플레이어', r3 = v => Math.round(v * 1000) / 1000, fin = Number.isFinite;
+export const newCode = () => Array.from({ length: 5 }, () => ABC[Math.floor(Math.random() * ABC.length)]).join('');
+export const player = id => N.ps.find(p => p.id === id);
+export const colorOf = id => COLORS[(player(id) || { slot: 0 }).slot];
+
+export function netLeave() {
+  N.gen++; if (N.room) { try { N.room.leave(); } catch (e) {} }
+  Object.assign(N, { mode: 'solo', code: '', room: null, act: null, self: 'me', host: null, err: '', ps: [], phase: 'warm', win: null }); N.peers.clear(); dead.clear();
+}
+export async function netOpen(mode, code, name) {
+  netLeave(); const gen = N.gen; Object.assign(N, { mode, code, name: nm(name) }); hooks.change();
+  let lib; try { lib = await import('trystero'); } catch (e) { console.warn(e); if (gen === N.gen) { N.err = '연결 도구를 불러오지 못했다'; hooks.change(); } return; }
+  if (gen !== N.gen) return;
+  const room = N.room = lib.joinRoom({ appId: APP }, 'paint-' + code), A = N.act = {}; N.self = lib.selfId;
+  for (const k of ['hello', 'state', 'nope', 'snap', 'shot', 'hit', 'kill']) { const [send, get] = room.makeAction(k); A[k] = { send, get }; }
+  const host = mode === 'host';
+  if (host) { N.host = N.self; N.ps = [{ id: N.self, name: N.name, slot: 0, score: 0 }]; }
+  room.onPeerJoin(id => { if (!host) A.hello.send({ v: V, name: N.name }, id); });
+  room.onPeerLeave(id => {
+    N.peers.delete(id);
+    if (host) { N.ps = N.ps.filter(p => p.id !== id); share(); } else if (id === N.host) hooks.left('방장이 나갔다');
+  });
+  A.hello.get((d, id) => {
+    if (!host) return;
+    if (!d || d.v !== V) { A.nope.send({ why: '버전이 다르다. 새로고침하자' }, id); return; }
+    if (!player(id)) {
+      const slot = [0, 1, 2, 3].find(s => !N.ps.some(p => p.slot === s)); if (N.ps.length >= MAX || slot === undefined) { A.nope.send({ why: '방이 가득 찼다' }, id); return; }
+      N.ps.push({ id, name: nm(d.name), slot, score: 0 });
+    }
+    share();
+  });
+  A.nope.get(d => { if (!host && !N.host) hooks.left(String(d && d.why || '들어갈 수 없다').slice(0, 40)); });
+  A.state.get((d, id) => {
+    if (host || (N.host && N.host !== id) || !d || !Array.isArray(d.ps)) return;
+    const go = d.phase === 'play' && (N.phase !== 'play' || d.round !== N.round) && N.host; N.host = id;
+    N.ps = d.ps.slice(0, MAX).map(p => ({ id: String(p.id), name: nm(p.name), slot: (p.slot | 0) % 4, score: p.score | 0 })); N.phase = d.phase; N.win = d.win; N.round = d.round; N.err = '';
+    hooks.change(); if (go) hooks.begin();
+  });
+  A.snap.get((d, id) => gotSnap(d, id));
+  A.shot.get((d, id) => { if (player(id) && d && [d.p, d.v, d.o].every(a => Array.isArray(a) && a.length === 3 && a.every(fin)) && Math.hypot(...d.v) < 200) hooks.shot(d, id); });
+  A.hit.get((d, id) => { if (host && d) judge(id, d.to); });
+  A.kill.get((d, id) => { if (!host && id === N.host && d) hooks.kill(d); });
+  hooks.change();
+  if (!host) setTimeout(() => { if (gen === N.gen && !N.host) { N.err = '방을 찾지 못했다. 코드를 확인하자'; hooks.change(); } }, 15000);
+}
+function share() { N.act.state.send({ ps: N.ps, phase: N.phase, win: N.win, round: N.round }); hooks.change(); }
+export function startMatch() { if (N.mode !== 'host' || !N.act) return; N.ps.forEach(p => { p.score = 0; }); N.phase = 'play'; N.win = null; N.round++; dead.clear(); share(); hooks.begin(); }
+/* 방장의 판정: 이미 탈락했거나 막 다시 나온 사람은 맞지 않는다 */
+function judge(by, to) {
+  const now = performance.now(), p = player(by); if (by === to || !p || !player(to) || N.phase === 'end' || (dead.get(to) || 0) > now) return;
+  dead.set(to, now + DOWN + SAFE);
+  if (N.phase === 'play' && ++p.score >= GOAL) { N.phase = 'end'; N.win = by; }
+  N.act.kill.send({ by, to }); hooks.kill({ by, to }); share();
+}
+export function claim(to) { if (N.mode === 'host') judge(N.self, to); else if (N.host) N.act.hit.send({ to }, N.host); }
+export function sendShot(p, v, o) { if (N.act) { const a = q => [r3(q.x), r3(q.y), r3(q.z)]; N.act.shot.send({ p: a(p), v: a(v), o: a(o) }); } }
+export function sendSnap(dt, me) {
+  if (!N.act || !me.in) return; N.sendT += dt; if (N.sendT < 1 / HZ) return; N.sendT = 0;
+  N.act.snap.send({ t: Math.round(performance.now()), x: r3(me.pos.x), y: r3(me.pos.y), z: r3(me.pos.z), w: r3(me.yaw), p: r3(me.pitch), c: me.crouched ? 1 : 0, g: me.ground ? 1 : 0, r: me.running ? 1 : 0 });
+}
+function gotSnap(d, id) {
+  if (!d || !['t', 'x', 'y', 'z', 'w', 'p'].every(k => fin(d[k]))) return;
+  let p = N.peers.get(id); if (!p) N.peers.set(id, p = { buf: [], off: null, last: 0 });
+  const now = performance.now(), b = p.buf, off = now - d.t; if (b.length && d.t <= b[b.length - 1].t) return;
+  p.off = p.off === null || off < p.off ? off : p.off + (off - p.off) * 0.01; b.push(d); if (b.length > 40) b.shift(); p.last = now;
+}
+/* 받은 몸을 0.1초 늦춰 두 값 사이를 잇는다 */
+export function sample(id) {
+  const p = N.peers.get(id), now = performance.now(); if (!p || !p.buf.length || now - p.last > 4000) return null;
+  const b = p.buf, T = now - p.off - DELAY; let a = b[b.length - 1], c = a, u = 1;
+  for (let k = b.length - 2; k >= 0; k--) { if (b[k].t <= T) { a = b[k]; c = b[k + 1]; u = Math.min(1, (T - a.t) / (c.t - a.t)); break; } if (k === 0) a = c = b[0]; }
+  if (Math.hypot(c.x - a.x, c.z - a.z) > 3) a = c;
+  const L = k => a[k] + (c[k] - a[k]) * u, dw = Math.atan2(Math.sin(c.w - a.w), Math.cos(c.w - a.w));
+  return { x: L('x'), y: L('y'), z: L('z'), yaw: a.w + dw * u, pitch: L('p'), crouch: !!c.c, ground: !!c.g, run: !!c.r };
+}
