@@ -23,13 +23,19 @@ function slide(a, d) {
   p[a] = d > 0 ? s[a + '0'] - R - EPS : s[a + '1'] + R + EPS; me.vel[a] = 0;
 }
 function step(dt, wx, wz, sp) {
-  const v = me.vel, p = me.pos;
+  const v = me.vel, p = me.pos, was = me.ground;
   const ex = wx * sp - v.x, ez = wz * sp - v.z, e = Math.hypot(ex, ez), max = (me.ground ? T.accel : T.air) * dt, k = e > max ? max / e : 1;
   v.x += ex * k; v.z += ez * k;
   slide('x', v.x * dt); slide('z', v.z * dt);
   v.y -= T.gravity * dt; p.y += v.y * dt; me.ground = false;
   const s = hitAt(p.x, p.y, p.z, me.h);
   if (s) { if (v.y <= 0) { p.y = s.y1; me.ground = true; } else p.y = s.y0 - me.h - EPS; v.y = 0; }
+  else if (was && v.y <= 0 && p.y > 0) {
+    /* 낮은 턱은 떨어지지 않고 발을 붙여 내려간다 */
+    let top = p.y <= T.step ? 0 : -1;
+    for (const b of SOLIDS) if (p.x + R > b.x0 && p.x - R < b.x1 && p.z + R > b.z0 && p.z - R < b.z1 && b.y1 <= p.y + EPS && b.y1 > p.y - T.step) top = Math.max(top, b.y1);
+    if (top >= 0) { me.lift -= p.y - top; p.y = top; v.y = 0; me.ground = true; }
+  }
   if (p.y <= 0) { p.y = 0; if (v.y < 0) v.y = 0; me.ground = true; }
 }
 export function updatePlayer(dt, keys, camera, aiming) {

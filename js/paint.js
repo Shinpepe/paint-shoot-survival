@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { SOLIDS, segBox } from './map.js';
 import { play } from './sound.js';
 /* 날아가는 물감탄 · 튀는 방울 · 벽에 남는 자국 (오래된 것부터 지워진다) */
-const V3 = THREE.Vector3, MAXB = 300, MAXD = 400, FRONT = new V3(0, 0, 1);
+const V3 = THREE.Vector3, MAXB = 300, MAXD = 800, FRONT = new V3(0, 0, 1);
 const shots = [], bits = []; let balls, decals, di = 0;
 const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _r = new THREE.Quaternion(), _s = new V3(), _p = new V3(), _d = new V3(), _n = new V3(), _c = new THREE.Color();
 function splatTex() {
