@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><title>Paint Shoot Survival</title>
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#cfd8e3;color:#fff;font-family:system-ui,"Apple SD Gothic Neo","Malgun Gothic",sans-serif}
+canvas{display:block}
+#hud{position:fixed;inset:0;pointer-events:none;text-shadow:0 1px 4px rgba(0,0,0,.6)}
+#cross{position:absolute;left:50%;top:50%;--g:8px}
+#cross i{position:absolute;background:#fff;box-shadow:0 0 2px #000}
+#cross i:nth-child(1),#cross i:nth-child(2){width:2px;height:8px;left:-1px}
+#cross i:nth-child(3),#cross i:nth-child(4){width:8px;height:2px;top:-1px}
+#cross i:nth-child(1){bottom:var(--g)}#cross i:nth-child(2){top:var(--g)}
+#cross i:nth-child(3){right:var(--g)}#cross i:nth-child(4){left:var(--g)}
+#mark{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%) rotate(45deg);font-size:34px;opacity:0}
+#ammo{position:absolute;right:32px;bottom:26px;font-size:34px}
+#score{position:absolute;left:50%;top:20px;transform:translateX(-50%);font-size:20px;white-space:nowrap}
+#start{position:fixed;inset:0;display:flex;flex-direction:column;gap:14px;align-items:center;justify-content:center;background:rgba(15,20,30,.6);cursor:pointer;line-height:1.9;text-align:center}
+#start b{font-size:28px}
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js"}}</script>
+</head><body>
+<div id="hud"><div id="cross"><i></i><i></i><i></i><i></i></div><div id="mark">+</div><div id="ammo"></div><div id="score"></div></div>
+<div id="start"><b>화면을 클릭해서 시작</b><div>WASD 이동 / Shift 달리기 / C 앉기 / Space 점프<br>좌클릭 쏘기 / 우클릭 조준 / R 재장전 / T 기록 다시 재기</div></div>
+<script type="module" src="./main.js"></script>
+</body></html>
