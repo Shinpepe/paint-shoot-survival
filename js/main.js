@@ -8,6 +8,7 @@ import { buildCrew, updateCrew, crewTargets, crewSpots, crewDown, crewReset } fr
 import { N, GOAL, COLORS, hooks, player, colorOf, newCode, netOpen, netLeave, startMatch, sendShot, sendSnap } from './net.js';
 import { wake, play, playAt, ear } from './sound.js';
 import { LOBBY, SHOW, buildLobby, updateLobby, lobbyCam } from './lobby.js';
+import { LEAN } from './actor.js';
 
 const $ = s => document.querySelector(s), FOV = 80;
 const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
@@ -129,4 +130,4 @@ function loop(now) {
 }
 ui(); requestAnimationFrame(loop);
 /* 콘솔에서 값 바꿔 보기: T.run = 8, GUN.speed = 80 */
-Object.assign(window, { T, GUN, me, LOBBY });
+Object.assign(window, { T, GUN, me, LOBBY, LEAN });
