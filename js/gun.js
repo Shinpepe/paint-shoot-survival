@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { me } from './player.js';
 import { spawnShot } from './paint.js';
 import { play } from './sound.js';
+import { rbox, limb } from './shape.js';
 /* 총 값: rate 쏘는 간격(초) · mag 탄창 · reload 재장전(초) · speed 탄 빠르기(m/s) · drop 떨어지는 정도 · kick 반동 · 퍼짐(rad) */
 export const GUN = { rate: 0.11, mag: 20, reload: 1.3, speed: 55, drop: 7, kick: 0.007, still: 0.006, move: 0.018, run: 0.045, air: 0.05, bloom: 0.004 };
 export const gun = { ammo: GUN.mag, cool: 0, reloadT: 0, bloom: 0, kick: 0, aim: 0, shots: 0, low: 0 };
@@ -9,12 +10,18 @@ const V3 = THREE.Vector3, HIP = new V3(0.2, -0.19, -0.42), ADS = new V3(0, -0.1,
 const _d = new V3(), _r = new V3(), _u = new V3(), _o = new V3(); let model, muzzle, color;
 export function buildGun(camera, c) {
   color = c; model = new THREE.Group(); camera.add(model);
-  const part = (geo, hex, x, y, z) => { const m = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ color: hex })); m.position.set(x, y, z); model.add(m); return m; };
-  part(new THREE.BoxGeometry(0.055, 0.08, 0.32), 0x3a4048, 0, 0, 0);
-  part(new THREE.CylinderGeometry(0.017, 0.017, 0.26, 12).rotateX(Math.PI / 2), 0x23272c, 0, 0.012, -0.28);
-  part(new THREE.BoxGeometry(0.04, 0.12, 0.05), 0x2b3036, 0, -0.09, 0.09).rotation.x = 0.3;
-  part(new THREE.CylinderGeometry(0.035, 0.035, 0.13, 16), c, 0, -0.1, -0.08);
-  muzzle = new THREE.Object3D(); muzzle.position.set(0, 0.012, -0.42); model.add(muzzle);
+  const S = (hex, o) => new THREE.MeshStandardMaterial(Object.assign({ color: hex, roughness: 0.45 }, o)), body = S(0xf4f1ea), dark = S(0x2c3138, { roughness: 0.6 }), paint = S(c, { roughness: 0.15 }), glove = S(0x3a4250, { roughness: 0.9 }), sleeve = S(0x4d6fa8, { roughness: 0.9 });
+  const part = (geo, m, x, y, z, rx = 0) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); o.rotation.x = rx; model.add(o); return o; };
+  const tube = (r, l) => new THREE.CylinderGeometry(r, r, l, 20).rotateX(Math.PI / 2);
+  part(rbox(0.056, 0.08, 0.3, 0.02), body, 0, 0, 0); part(rbox(0.06, 0.03, 0.2, 0.012), dark, 0, -0.03, 0.01);
+  part(rbox(0.02, 0.014, 0.22, 0.005), dark, 0, 0.046, -0.01); part(rbox(0.008, 0.022, 0.012, 0.003), paint, 0, 0.058, -0.11);
+  part(tube(0.02, 0.2), dark, 0, 0.01, -0.24); part(tube(0.026, 0.05), paint, 0, 0.01, -0.35); part(tube(0.028, 0.03), body, 0, 0.01, -0.16);
+  part(rbox(0.04, 0.12, 0.05, 0.015), dark, 0, -0.085, 0.09, 0.3); part(rbox(0.046, 0.06, 0.16, 0.02), body, 0, 0.004, 0.2);
+  part(new THREE.CapsuleGeometry(0.036, 0.09, 6, 20).rotateX(Math.PI / 2), paint, 0, -0.075, -0.05); part(tube(0.039, 0.018), body, 0, -0.075, -0.05);
+  /* 장갑 낀 손과 소매 */
+  part(rbox(0.066, 0.07, 0.085, 0.028), glove, 0.004, -0.09, 0.09); part(rbox(0.075, 0.055, 0.1, 0.026), glove, -0.004, -0.032, -0.19);
+  model.add(limb([0.02, -0.12, 0.15], [0.13, -0.27, 0.46], 0.042, sleeve), limb([-0.03, -0.065, -0.15], [-0.24, -0.27, 0.2], 0.042, sleeve));
+  muzzle = new THREE.Object3D(); muzzle.position.set(0, 0.01, -0.38); model.add(muzzle);
 }
 export function spreadNow() {
   const sp = Math.hypot(me.vel.x, me.vel.z), base = !me.ground ? GUN.air : me.running ? GUN.run : sp > 0.5 ? GUN.move : GUN.still;

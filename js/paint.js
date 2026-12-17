@@ -13,8 +13,8 @@ function splatTex() {
   return new THREE.CanvasTexture(cv);
 }
 export function buildPaint(scene) {
-  balls = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 8, 6), new THREE.MeshLambertMaterial(), MAXB);
-  decals = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshLambertMaterial({ map: splatTex(), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }), MAXD);
+  balls = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 10, 8), new THREE.MeshStandardMaterial({ roughness: 0.2 }), MAXB);
+  decals = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshStandardMaterial({ map: splatTex(), roughness: 0.18, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }), MAXD);
   for (const m of [balls, decals]) { m.setColorAt(0, _c.set(0xffffff)); m.count = 0; m.frustumCulled = false; scene.add(m); }
 }
 /* off: 총구에서 나온 것처럼 보이게 하는 어긋남. 0.08초 동안 조준점 쪽으로 모인다 */
