@@ -1,12 +1,12 @@
 /* 방 연결 (P2P). 방장이 명단·점수를 맡고, 맞았는지는 쏜 사람 화면에서 정한다.
    hello 들어가도 될까 · state 명단과 점수 · nope 거절 · snap 몸(초당 25번) · shot 쏜 탄 · hit 맞혔다(→방장) · kill 탈락(방장→모두) */
-const APP = 'paint-shoot-v1', V = 1, MAX = 4, HZ = 25, DELAY = 100, DOWN = 3000, SAFE = 1500;
+const APP = 'paint-shoot-v1', V = 2, MAX = 4, HZ = 25, DELAY = 100, DOWN = 3000, SAFE = 1500;
 export const GOAL = 10, COLORS = [0xff4f7b, 0x2f9bff, 0xffa81f, 0x35c46a];
-export const N = { mode: 'solo', code: '', name: '', room: null, act: null, self: 'me', host: null, err: '', ps: [], phase: 'warm', win: null, round: 0, gen: 0, peers: new Map(), sendT: 0 };
+export const N = { mode: 'solo', gun: 'rifle', code: '', name: '', room: null, act: null, self: 'me', host: null, err: '', ps: [], phase: 'warm', win: null, round: 0, gen: 0, peers: new Map(), sendT: 0 };
 /* main.js 가 채운다 */
 export const hooks = { change() {}, begin() {}, kill() {}, shot() {}, left() {} };
 const dead = new Map(), ABC = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
-const nm = s => (typeof s === 'string' ? s.trim().slice(0, 10) : '') || '플레이어', r3 = v => Math.round(v * 1000) / 1000, fin = Number.isFinite;
+const nm = s => (typeof s === 'string' ? [...s.trim()].slice(0, 8).join('') : '') || '플레이어', r3 = v => Math.round(v * 1000) / 1000, fin = Number.isFinite;
 export const newCode = () => Array.from({ length: 5 }, () => ABC[Math.floor(Math.random() * ABC.length)]).join('');
 export const player = id => N.ps.find(p => p.id === id);
 export const colorOf = id => COLORS[(player(id) || { slot: 0 }).slot];
@@ -41,6 +41,7 @@ export async function netOpen(mode, code, name) {
   A.state.get((d, id) => {
     if (host || (N.host && N.host !== id) || !d || !Array.isArray(d.ps)) return;
     const go = d.phase === 'play' && (N.phase !== 'play' || d.round !== N.round) && N.host; N.host = id;
+    N.gun = ['rifle', 'pistol', 'sniper'].includes(d.gun) ? d.gun : 'rifle';
     N.ps = d.ps.slice(0, MAX).map(p => ({ id: String(p.id), name: nm(p.name), slot: (p.slot | 0) % 4, score: p.score | 0 })); N.phase = d.phase; N.win = d.win; N.round = d.round; N.err = '';
     hooks.change(); if (go) hooks.begin();
   });
@@ -51,7 +52,9 @@ export async function netOpen(mode, code, name) {
   hooks.change();
   if (!host) setTimeout(() => { if (gen === N.gen && !N.host) { N.err = '방을 찾지 못했다. 코드를 확인하자'; hooks.change(); } }, 15000);
 }
-function share() { N.act.state.send({ ps: N.ps, phase: N.phase, win: N.win, round: N.round }); hooks.change(); }
+function share() { N.act.state.send({ ps: N.ps, phase: N.phase, win: N.win, round: N.round, gun: N.gun }); hooks.change(); }
+/* 총 고르기: 방장과 혼자 연습만, 게임 중에는 못 바꾼다 */
+export function setRule(k) { if (N.mode === 'guest' || (N.mode === 'host' && N.phase === 'play')) return; N.gun = k; if (N.act) share(); else hooks.change(); }
 export function startMatch() { if (N.mode !== 'host' || !N.act) return; N.ps.forEach(p => { p.score = 0; }); N.phase = 'play'; N.win = null; N.round++; dead.clear(); share(); hooks.begin(); }
 /* 방장의 판정: 이미 탈락했거나 막 다시 나온 사람은 맞지 않는다 */
 function judge(by, to) {
@@ -64,7 +67,7 @@ export function claim(to) { if (N.mode === 'host') judge(N.self, to); else if (N
 export function sendShot(p, v, o) { if (N.act) { const a = q => [r3(q.x), r3(q.y), r3(q.z)]; N.act.shot.send({ p: a(p), v: a(v), o: a(o) }); } }
 export function sendSnap(dt, me) {
   if (!N.act || !me.in) return; N.sendT += dt; if (N.sendT < 1 / HZ) return; N.sendT = 0;
-  N.act.snap.send({ t: Math.round(performance.now()), x: r3(me.pos.x), y: r3(me.pos.y), z: r3(me.pos.z), w: r3(me.yaw), p: r3(me.pitch), c: me.crouched ? 1 : 0, g: me.ground ? 1 : 0, r: me.running ? 1 : 0 });
+  N.act.snap.send({ t: Math.round(performance.now()), x: r3(me.pos.x), y: r3(me.pos.y), z: r3(me.pos.z), w: r3(me.yaw), p: r3(me.pitch), c: me.crouched ? 1 : 0, g: me.ground ? 1 : 0, r: me.running ? 1 : 0, a: me.aiming ? 1 : 0 });
 }
 function gotSnap(d, id) {
   if (!d || !['t', 'x', 'y', 'z', 'w', 'p'].every(k => fin(d[k]))) return;
@@ -79,5 +82,5 @@ export function sample(id) {
   for (let k = b.length - 2; k >= 0; k--) { if (b[k].t <= T) { a = b[k]; c = b[k + 1]; u = Math.min(1, (T - a.t) / (c.t - a.t)); break; } if (k === 0) a = c = b[0]; }
   if (Math.hypot(c.x - a.x, c.z - a.z) > 3) a = c;
   const L = k => a[k] + (c[k] - a[k]) * u, dw = Math.atan2(Math.sin(c.w - a.w), Math.cos(c.w - a.w));
-  return { x: L('x'), y: L('y'), z: L('z'), yaw: a.w + dw * u, pitch: L('p'), crouch: !!c.c, ground: !!c.g, run: !!c.r };
+  return { x: L('x'), y: L('y'), z: L('z'), yaw: a.w + dw * u, pitch: L('p'), crouch: !!c.c, ground: !!c.g, run: !!c.r, aim: !!c.a };
 }

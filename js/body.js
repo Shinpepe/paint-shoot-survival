@@ -35,18 +35,24 @@ function mold(f, lo, hi, s, weigh) {
   return g;
 }
 /* 뼈 번호: actor.js 의 뼈 순서와 같다. 왼다리·오른다리 */
-const HIP = 0, BODY = 1, AIM = 2, TH = [3, 6], SH = [4, 7], FT = [5, 8];
+const HIP = 0, BODY = 1, AIM = 2, TH = [3, 6], SH = [4, 7], FT = [5, 8], UA = [9, 11], FA = [10, 12];
 /* 어깨 · 팔꿈치 · 손목 (R 오른팔, L 왼팔) */
-const SR = [0.185, 1.31, 0], ER = [0.285, 1.075, -0.06], WR = [0.118, 1.172, -0.205], SL = [-0.185, 1.31, 0], EL = [-0.105, 1.165, -0.21], WL = [0.035, 1.197, -0.42];
+export const SR = [0.185, 1.31, 0], SL = [-0.185, 1.31, 0]; let ER, WR, EL, WL;
+/* 팔 자세: 긴 총(소총·저격총)과 권총. 오른 팔꿈치 · 오른 손목 · 왼 팔꿈치 · 왼 손목 */
+export const ARM = { long: [[0.285, 1.075, -0.06], [0.118, 1.172, -0.205], [-0.105, 1.165, -0.21], [0.035, 1.197, -0.42]], pistol: [[0.158, 1.195, -0.228], [0.018, 1.272, -0.455], [-0.19, 1.18, -0.228], [-0.07, 1.265, -0.455]] };
+function armsFor(pistol) { [ER, WR, EL, WL] = ARM[pistol ? 'pistol' : 'long']; }
 const torso = (x, y, z) => smin(cap(x, y, z / 0.74, [0, 0.95, 0], [0, 1.25, 0], 0.16, 0.17) * 0.8, cap(Math.abs(x), y, z, [0, 1.395, 0.01], [0.165, 1.325, 0], 0.052, 0.06), 0.06);
 const arm = (x, y, z, S, E, W) => smin(cap(x, y, z, S, E, 0.07, 0.054), cap(x, y, z, E, W, 0.054, 0.041), 0.025), arms = (x, y, z) => Math.min(arm(x, y, z, SR, ER, WR), arm(x, y, z, SL, EL, WL));
 const dist = (x, y, z, p) => Math.hypot(x - p[0], y - p[1], z - p[2]), nearS = (x, y, z) => Math.min(dist(x, y, z, SR), dist(x, y, z, SL));
+/* 몸통과 소매를 따로 빚는다. 어깨 끝이 같은 자리의 둥근 공이라 팔이 돌아도 옷감이 늘어나지 않는다 */
 const jacket = (x, y, z) => {
-  let d = smin(torso(x, y, z), arms(x, y, z), mix(0.07, 0.004, ss(0.07, 0.17, nearS(x, y, z)))); const e = Math.min(dist(x, y, z, ER), dist(x, y, z, EL));
-  d += 0.0035 * Math.sin(e * 88) * Math.exp(-e * 11) + 0.0035 * Math.sin(y * 85 + x * 9) * ss(1.06, 0.95, y);
+  let d = smin(torso(x, y, z), dist(Math.abs(x), y, z, SR) - 0.066, 0.04); d += 0.0035 * Math.sin(y * 85 + x * 9) * ss(1.06, 0.95, y);
   d = smin(d, cap(x, y, z, [0, 1.4, 0.01], [0, 1.45, 0.006], 0.08, 0.075), 0.025); return smax(smax(d, y - 1.452, 0.014), 0.888 - y, 0.014);
 };
-const jacketW = (x, y, z) => { const a = arms(x, y, z), t = torso(x, y, z), w = Math.max(ss(-0.02, 0.05, t - a), a < t ? ss(0.07, 0.14, nearS(x, y, z)) : 0); return [[AIM, w], [BODY, 1 - w]]; };
+const sleeve = (x, y, z) => { const e = Math.min(dist(x, y, z, ER), dist(x, y, z, EL)); return arms(x, y, z) + 0.0035 * Math.sin(e * 88) * Math.exp(-e * 11); };
+/* 팔꿈치를 지난 정도(m). 위팔과 아래팔 뼈를 부드럽게 나눈다 */
+const past = (x, y, z, S, E, W) => { const a = dist(...E, S), b = dist(...W, E), n = [0, 1, 2].map(i => (E[i] - S[i]) / a + (W[i] - E[i]) / b), l = Math.hypot(...n); return ((x - E[0]) * n[0] + (y - E[1]) * n[1] + (z - E[2]) * n[2]) / l; };
+const sleeveW = (x, y, z) => { const i = arm(x, y, z, SR, ER, WR) < arm(x, y, z, SL, EL, WL) ? 0 : 1, f = ss(-0.05, 0.05, i ? past(x, y, z, SL, EL, WL) : past(x, y, z, SR, ER, WR)); return [[UA[i], 1 - f], [FA[i], f]]; };
 const vest = (x, y, z) => { let d = torso(x, y, z) - 0.017; d = smax(d, -(arms(x, y, z) - 0.016), 0.02); d = smax(d, -cap(x, y, z, [0, 1.36, -0.05], [0, 1.6, 0], 0.085, 0.12), 0.02); return smax(d, 0.99 - y, 0.018); };
 const pants = (X, y, z) => {
   const x = Math.abs(X); let d = smin(cap(x, y, z, [0.086, 0.84, 0.002], [0.1, 0.445, -0.006], 0.083, 0.061), cap(x, y, z, [0.1, 0.445, -0.006], [0.1, 0.14, 0.004], 0.061, 0.054), 0.03);
@@ -64,6 +70,9 @@ const FR = [0, 1, 2, 3].map(i => [[0.135, 1.222 - i * 0.024, -0.272], [0.12, 1.2
 const FL = [0, 1, 2, 3].map(i => [[0.095, 1.212, -0.443 - i * 0.025], [0.134, 1.224, -0.445 - i * 0.025], [0.141, 1.264, -0.447 - i * 0.025]]).concat([[[0.06, 1.215, -0.445], [0.056, 1.268, -0.475]]]);
 const gloveR = (x, y, z) => smin(fingers(x, y, z, FR, ell(x, y, z, [0.124, 1.188, -0.258], [0.03, 0.05, 0.042])), cap(x, y, z, [0.137, 1.161, -0.188], [0.12, 1.178, -0.228], 0.05, 0.036), 0.03);
 const gloveL = (x, y, z) => smin(fingers(x, y, z, FL, ell(x, y, z, [0.084, 1.212, -0.478], [0.046, 0.024, 0.055])), cap(x, y, z, [0.02, 1.193, -0.398], [0.055, 1.205, -0.445], 0.05, 0.034), 0.03);
+/* 권총: 왼손이 오른손을 감싼다 */
+const FP = [0, 1, 2, 3].map(i => 1.31 - i * 0.024).map(y => [[-0.045, y, -0.525], [-0.02, y, -0.59], [0.03, y, -0.588], [0.047, y, -0.568]]).concat([[[-0.045, 1.325, -0.51], [-0.035, 1.335, -0.56]]]);
+const gloveP = (x, y, z) => smin(fingers(x, y, z, FP, ell(x, y, z, [-0.05, 1.28, -0.515], [0.026, 0.046, 0.042])), cap(x, y, z, [-0.077, 1.261, -0.44], [-0.058, 1.272, -0.49], 0.05, 0.034), 0.03);
 /* 머리 (원점 = 머리 가운데) */
 const skull = (x, y, z) => smin(smin(ell(x, y, z, [0, 0.005, 0], [0.134, 0.15, 0.138]), ell(x, y, z, [0, -0.06, -0.026], [0.098, 0.092, 0.1]), 0.06), ell(x, y, z, [0, -0.03, -0.142], [0.014, 0.014, 0.014]), 0.022);
 const helmet = (x, y, z) => { let d = smax(ell(x, y, z, [0, 0.02, 0.012], [0.166, 0.168, 0.178]), -(y + 0.44 * z) / 1.09, 0.022); d = smin(d, ell(x, y, z, [0, 0.082, -0.166], [0.112, 0.013, 0.062]), 0.03); return smin(d, ell(Math.abs(x), y, z, [0.142, -0.028, 0.018], [0.028, 0.062, 0.052]), 0.035); };
@@ -73,13 +82,19 @@ const lens = (x, y, z) => smax(smax(skull(x, y * 0.6, z) - 0.029, Math.abs(y - 0
 function strap() { const C = []; for (let i = 0; i <= 12; i++) { const a = -1.35 + i / 12 * 2.7; C.push(new THREE.Vector3(Math.sin(a) * 0.132, -0.03 - Math.cos(a) * 0.129, -0.004 - Math.cos(a) * 0.03)); } return new THREE.TubeGeometry(new THREE.CatmullRomCurve3(C), 40, 0.006, 8); }
 
 let G = null;
-export function bodyGeos() {
-  if (G) return G; const one = b => () => [[b, 1]];
-  return G = {
-    jacket: mold(jacket, [-0.29, 0.86, -0.49], [0.37, 1.48, 0.17], 0.0115, jacketW), vest: mold(vest, [-0.23, 0.95, -0.18], [0.23, 1.48, 0.18], 0.0105, one(BODY)), pants: mold(pants, [-0.22, 0.05, -0.15], [0.22, 1.05, 0.15], 0.0115, pantsW),
-    boots: mold(boots, [-0.19, -0.02, -0.21], [0.19, 0.24, 0.1], 0.009, bootW), sole: mold(sole, [-0.19, -0.03, -0.22], [0.19, 0.06, 0.1], 0.008, bootW), pads: mold(pads, [-0.17, 0.36, -0.11], [0.17, 0.54, 0], 0.009, padW),
-    gloveR: mold(gloveR, [0.03, 1.08, -0.35], [0.21, 1.28, -0.12], 0.0055, one(AIM)), gloveL: mold(gloveL, [-0.05, 1.12, -0.56], [0.18, 1.3, -0.33], 0.0055, one(AIM)),
-    neck: new THREE.CylinderGeometry(0.054, 0.06, 0.17, 24), skull: mold(skull, [-0.17, -0.19, -0.2], [0.17, 0.2, 0.18], 0.009), helmet: mold(helmet, [-0.21, -0.14, -0.26], [0.21, 0.23, 0.23], 0.009), stripe: mold(stripe, [-0.06, -0.12, -0.2], [0.06, 0.23, 0.23], 0.008),
-    frame: mold(frame, [-0.18, -0.06, -0.19], [0.18, 0.08, 0.02], 0.0075), lens: mold(lens, [-0.13, -0.05, -0.2], [0.13, 0.065, -0.03], 0.0065), strap: strap(),
-  };
+const one = b => () => [[b, 1]], wearSleeve = () => mold(sleeve, [-0.29, 1, -0.53], [0.37, 1.41, 0.1], 0.0115, sleeveW), wearVest = () => mold(vest, [-0.23, 0.95, -0.18], [0.23, 1.48, 0.18], 0.0105, one(BODY));
+export function bodyGeos(kind) {
+  if (!G) {
+    armsFor(false);
+    G = {
+      jacket: mold(jacket, [-0.29, 0.86, -0.18], [0.29, 1.48, 0.18], 0.0115, one(BODY)), sleeve: wearSleeve(), vest: wearVest(), pants: mold(pants, [-0.22, 0.05, -0.15], [0.22, 1.05, 0.15], 0.0115, pantsW),
+      boots: mold(boots, [-0.19, -0.02, -0.21], [0.19, 0.24, 0.1], 0.009, bootW), sole: mold(sole, [-0.19, -0.03, -0.22], [0.19, 0.06, 0.1], 0.008, bootW), pads: mold(pads, [-0.17, 0.36, -0.11], [0.17, 0.54, 0], 0.009, padW),
+      gloveR: mold(gloveR, [0.03, 1.08, -0.35], [0.21, 1.28, -0.12], 0.0055, one(AIM)), gloveL: mold(gloveL, [-0.05, 1.12, -0.56], [0.18, 1.3, -0.33], 0.0055, one(AIM)),
+      neck: new THREE.CylinderGeometry(0.054, 0.06, 0.17, 24), skull: mold(skull, [-0.17, -0.19, -0.2], [0.17, 0.2, 0.18], 0.009), helmet: mold(helmet, [-0.21, -0.14, -0.26], [0.21, 0.23, 0.23], 0.009), stripe: mold(stripe, [-0.06, -0.12, -0.2], [0.06, 0.23, 0.23], 0.008),
+      frame: mold(frame, [-0.18, -0.06, -0.19], [0.18, 0.08, 0.02], 0.0075), lens: mold(lens, [-0.13, -0.05, -0.2], [0.13, 0.065, -0.03], 0.0065), strap: strap(),
+    };
+  }
+  /* 권총 자세는 처음 고를 때 한 번만 빚는다 */
+  if (kind === 'pistol' && !G.sleeveP) { armsFor(true); G.sleeveP = wearSleeve(); G.vestP = wearVest(); G.gloveRP = G.gloveR.clone().translate(-0.1, 0.1, -0.25); G.gloveLP = mold(gloveP, [-0.15, 1.18, -0.63], [0.09, 1.37, -0.37], 0.0055, one(AIM)); armsFor(false); }
+  return G;
 }

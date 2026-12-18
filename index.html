@@ -27,8 +27,8 @@ canvas{display:block}
 #menu{position:fixed;inset:0;color:var(--ink)}
 #spill{position:absolute;left:0;top:0;width:500px;height:100%;filter:drop-shadow(0 4px 18px rgba(29,36,51,.28))}
 #side{position:absolute;left:0;top:0;bottom:0;width:384px;padding:40px 24px 28px 44px;box-sizing:border-box;display:flex;flex-direction:column;gap:22px;overflow-y:auto;scrollbar-width:none}
-#menu h1{margin:0;font:400 70px/.88 var(--big);transform:rotate(-3deg);transform-origin:0 50%}
-#menu h1 b{display:block;font-weight:400;color:var(--pink);font-size:88px}
+#menu h1{margin:0;font:400 58px/.9 var(--big);white-space:nowrap;transform:rotate(-3deg);transform-origin:0 50%}
+#menu h1 b{display:block;font-weight:400;color:var(--pink);font-size:74px}
 .part{display:flex;flex-direction:column;gap:10px}
 .row{display:flex;gap:8px}.row>*{flex:1;min-width:0}
 input,button{font-family:inherit;font-size:16px;font-weight:600;line-height:1.2;height:50px;padding:0 14px;border-radius:14px;border:0;box-sizing:border-box;width:100%;color:var(--ink);background:var(--fill)}
@@ -47,6 +47,8 @@ button.t{height:36px;background:none;color:var(--soft)}button.t:hover{color:var(
 #list i{width:18px;height:18px;border-radius:50%;box-sizing:border-box}
 #list small{font-size:13px;font-weight:400;color:var(--soft)}
 #list .no{color:var(--soft);font-weight:400}#list .no i{border:2px dashed #b9c0cf}
+#guns button{height:42px;padding:0}#guns .on,#guns .on:hover{background:var(--ink);color:#fff}#guns button:disabled{opacity:1;color:var(--soft)}#guns .on:disabled{color:#fff}
+#scope{position:absolute;inset:0;opacity:0;background:linear-gradient(#111,#111) center/1px 100% no-repeat,linear-gradient(#111,#111) center/100% 1px no-repeat,radial-gradient(circle at center,transparent 0 38vh,#0b0d12 38.4vh)}
 #note{min-height:20px;margin:0;font-size:14px;font-weight:600;color:var(--deep)}
 #keys{margin-top:auto;display:grid;grid-template-columns:1fr 1fr;gap:7px 12px;font-size:13px;color:var(--soft)}
 #keys b{color:var(--ink);margin-right:6px}
@@ -58,7 +60,7 @@ button.t{height:36px;background:none;color:var(--soft)}button.t:hover{color:var(
   "trystero": "https://esm.run/trystero@0.24"
 }}</script>
 </head><body>
-<div id="hud"><div id="cross"><i></i><i></i><i></i><i></i></div><div id="mark">+</div><div id="ammo"></div><div id="top"><div id="board"></div><div id="score"></div></div><div id="feed"></div><div id="big"></div></div>
+<div id="hud"><div id="scope"></div><div id="cross"><i></i><i></i><i></i><i></i></div><div id="mark">+</div><div id="ammo"></div><div id="top"><div id="board"></div><div id="score"></div></div><div id="feed"></div><div id="big"></div></div>
 <div id="menu">
   <svg id="spill" viewBox="0 0 500 900" preserveAspectRatio="none" aria-hidden="true">
     <path fill="#ff4f7b" transform="translate(20 0)" d="M-20 0H402C432 60 384 110 410 170C436 230 470 240 456 300C442 352 388 362 394 430C400 500 450 510 440 580C430 640 380 650 388 720C396 790 440 810 426 900H-20Z"/>
@@ -67,10 +69,10 @@ button.t{height:36px;background:none;color:var(--soft)}button.t:hover{color:var(
   </svg>
   <div id="side">
     <h1><b>PAINT</b>SHOOT<br>SURVIVAL</h1>
-    <div id="pick" class="part"><input id="name" maxlength="10" placeholder="이름" aria-label="이름"><button id="bHost" class="p">방 만들기</button>
+    <div id="pick" class="part"><input id="name" maxlength="8" placeholder="이름" aria-label="이름"><button id="bHost" class="p">방 만들기</button>
       <div class="row"><input id="code" maxlength="5" placeholder="초대 코드" aria-label="초대 코드"><button id="bJoin">놀러 가기</button></div><button id="bSolo">혼자 연습</button></div>
     <div id="room" class="part" style="display:none"><div id="codeT"></div><button id="bLink">초대 링크 복사</button><div id="list"></div>
-      <button id="bStart">게임 시작</button><button id="bPlay" class="p">들어가기</button><button id="bQuit" class="t">나가기</button></div>
+      <div id="guns" class="row" role="group" aria-label="총 고르기"><button data-gun="rifle">소총</button><button data-gun="pistol">권총</button><button data-gun="sniper">저격총</button></div><button id="bStart">게임 시작</button><button id="bPlay" class="p">들어가기</button><button id="bQuit" class="t">나가기</button></div>
     <p id="note" aria-live="polite"></p>
     <div id="keys"><span><b>WASD</b>이동</span><span><b>Shift</b>달리기</span><span><b>Space</b>점프</span><span><b>C</b>앉기</span><span><b>좌클릭</b>쏘기</span><span><b>우클릭</b>조준</span><span><b>R</b>재장전</span><span><b>ESC</b>메뉴</span></div>
   </div>

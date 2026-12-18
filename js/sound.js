@@ -19,6 +19,8 @@ function tone(f0, f1, vol, dur) { const t = ac.currentTime, o = ac.createOscilla
 export function play(name, k = 1) {
   if (!ac) return;
   if (name === 'pop') { puff(2600, 500, 0.5 * k, 0.08); tone(230, 90, 0.4 * k, 0.07); }
+  else if (name === 'snap') { puff(3400, 600, 0.55 * k, 0.1); tone(330, 100, 0.45 * k, 0.09); }
+  else if (name === 'boom') { puff(4200, 180, 0.8 * k, 0.4); tone(170, 45, 0.7 * k, 0.28); }
   else if (name === 'splat') puff(1500, 250, 0.5 * k, 0.12);
   else if (name === 'hit') { tone(900, 1300, 0.25 * k, 0.07); puff(1800, 300, 0.4 * k, 0.12); }
   else if (name === 'step') puff(500, 150, 0.3 * k, 0.09);

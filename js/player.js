@@ -15,9 +15,13 @@ function hitAt(x, y, z, h) {
   for (const s of SOLIDS) if (x + R > s.x0 && x - R < s.x1 && z + R > s.z0 && z - R < s.z1 && y < s.y1 - EPS && y + h > s.y0 + EPS) return s;
   return null;
 }
+/* 맵 안쪽 끝. 아무리 높이 뛰어도 여기를 넘지 못한다 (탄은 막지 않는다) */
+const EDGE = 30 - R - EPS;
 function slide(a, d) {
   if (!d) return;
-  const p = me.pos; p[a] += d; const s = hitAt(p.x, p.y, p.z, me.h); if (!s) return;
+  const p = me.pos; p[a] += d;
+  if (Math.abs(p[a]) > EDGE) { p[a] = Math.sign(p[a]) * EDGE; me.vel[a] = 0; }
+  const s = hitAt(p.x, p.y, p.z, me.h); if (!s) return;
   const up = s.y1 - p.y;
   if (me.ground && up <= T.step && !hitAt(p.x, s.y1, p.z, me.h)) { p.y = s.y1; me.lift += up; return; }
   p[a] = d > 0 ? s[a + '0'] - R - EPS : s[a + '1'] + R + EPS; me.vel[a] = 0;

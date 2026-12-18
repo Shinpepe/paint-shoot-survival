@@ -52,8 +52,11 @@ LIST.forEach(([kind, x, z, w, d, h, v = 0]) => {
   else if (kind === 'van') { const L = Math.max(w, d), c = L * 0.28, t = w > d; solid(t ? x - L / 2 + c / 2 : x, t ? z : z - L / 2 + c / 2, t ? c : w, t ? d : c, 1.95); solid(t ? x + c / 2 : x, t ? z : z + c / 2, t ? L - c : w, t ? d : L - c, h); }
   else if (kind === 'stall') { solid(x, z, w, d, h); solid(x, z, w + 0.6, d + 1, 2.5, 2.35); }
   else if (kind === 'fountain') { solid(x, z, w, d, h); solid(x, z, 0.9, 0.9, 2.1); }
+  else if (kind === 'house') { solid(x, z, w, d, h); solid(x, z, w + 0.35, d + 0.35, h + 0.18, h - 0.1); solid(x - w * 0.22, z + 1, 1.5, 1.1, h + 1.05, h + 0.15); solid(x + w * 0.22, z - 1, 1.4, 1.4, h + 1.45, h + 0.15); }
   else solid(x, z, w, d, h);
 });
+for (let i = 0; i < 17; i++) part('stone', -18.8, -17.4, 0, 0.3 * (i + 1), -15.4 + i * 0.42, i < 16 ? -15.4 + (i + 1) * 0.42 : -7.2);
+part('plaster0', -19, -18.8, 0, 5.17, -13.2, -7.2);
 /* 앞의 넷은 게임을 시작할 때 서는 구석 자리 */
 export const SPAWNS = [[-28, -19], [28, 28], [28.5, -28.5], [-27.5, 22], [-5, -28], [14, 28], [-28, -3], [28.5, 6.5]];
 export const groundAt = (x, z) => SOLIDS.reduce((y, s) => x > s.x0 && x < s.x1 && z > s.z0 && z < s.z1 ? Math.max(y, s.y1) : y, 0);

@@ -9,8 +9,9 @@ export function updateCrew(dt) {
   for (const p of N.ps) {
     if (p.id === N.self) continue; const S = sample(p.id); let c = crew.get(p.id);
     if (!S) { if (c) { c.on = false; c.A.root.visible = false; } continue; }
+    if (c && c.kind !== N.gun) { dropActor(c.A); crew.delete(p.id); c = null; }
     if (!c) {
-      c = { id: p.id, A: makeActor(colorOf(p.id), p.name), box: {}, on: true, down: 0, safe: 0, wait: 0 }; scene.add(c.A.root); crew.set(p.id, c);
+      c = { id: p.id, kind: N.gun, A: makeActor(colorOf(p.id), p.name, N.gun), box: {}, on: true, down: 0, safe: 0, wait: 0 }; scene.add(c.A.root); crew.set(p.id, c);
       c.hit = o => { if (o.by !== N.self) { playAt('splat', o.p); return; } if (c.safe > 0 || c.wait > 0) return; c.wait = 0.5; onHit(); claim(c.id); };
     }
     c.on = true; c.down = Math.max(0, c.down - dt); c.safe = Math.max(0, c.safe - dt); c.wait = Math.max(0, c.wait - dt);
