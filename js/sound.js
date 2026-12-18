@@ -21,6 +21,8 @@ export function play(name, k = 1) {
   if (name === 'pop') { puff(2600, 500, 0.5 * k, 0.08); tone(230, 90, 0.4 * k, 0.07); }
   else if (name === 'snap') { puff(3400, 600, 0.55 * k, 0.1); tone(330, 100, 0.45 * k, 0.09); }
   else if (name === 'boom') { puff(4200, 180, 0.8 * k, 0.4); tone(170, 45, 0.7 * k, 0.28); }
+  else if (name === 'bang') { puff(3200, 350, 0.6 * k, 0.3); tone(260, 70, 0.4 * k, 0.14); }
+  else if (name === 'end') { tone(740, 720, 0.35 * k, 0.45); tone(555, 540, 0.3 * k, 0.6); }
   else if (name === 'splat') puff(1500, 250, 0.5 * k, 0.12);
   else if (name === 'hit') { tone(900, 1300, 0.25 * k, 0.07); puff(1800, 300, 0.4 * k, 0.12); }
   else if (name === 'step') puff(500, 150, 0.3 * k, 0.09);
@@ -32,4 +34,12 @@ let side = 0;
 export function playAt(name, pos, k = 1) {
   if (!ac || !ear.cam) return; const c = ear.cam, e = c.matrixWorld.elements, x = pos.x - c.position.x, y = pos.y - c.position.y, z = pos.z - c.position.z, d = Math.hypot(x, y, z) || 1;
   side = Math.max(-0.85, Math.min(0.85, (x * e[0] + z * e[2]) / d)); play(name, k / (1 + d * 0.12)); side = 0;
+}
+
+/* 승리 팡파르: [시작(초), 음(Hz), 길이] */
+export function fanfare() {
+  if (!ac) return;
+  for (const [w, f, d] of [[0, 523, 0.16], [0.14, 659, 0.16], [0.28, 784, 0.16], [0.42, 1047, 0.7], [0.42, 784, 0.7], [0.42, 659, 0.7]]) {
+    const t = ac.currentTime + w, o = ac.createOscillator(), g = ac.createGain(); o.type = 'triangle'; o.frequency.value = f; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.3, t + 0.015); g.gain.exponentialRampToValueAtTime(0.0001, t + d); o.connect(g); g.connect(out); o.start(t); o.stop(t + d + 0.02);
+  }
 }
