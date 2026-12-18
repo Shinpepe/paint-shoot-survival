@@ -1,11 +1,12 @@
 import * as THREE from 'three';
-import { buildMap, SPAWNS } from './map.js';
+import { SPAWNS } from './map.js';
+import { MAPS, buildWorld, setMap, mixMap } from './maps.js';
 import { me, T, look, spawnMe, updatePlayer } from './player.js';
 import { buildPaint, updatePaint, spawnShot } from './paint.js';
 import { GUN, gun, buildGun, updateGun, spreadNow, setGun, setGunColor, showGun, scoped } from './gun.js';
 import { buildTargets, targetList, updateTargets, showTargets } from './target.js';
 import { buildCrew, updateCrew, crewTargets, crewSpots, crewDown, crewReset, crewHide } from './crew.js';
-import { N, GOAL, COLORS, hooks, player, colorOf, newCode, netOpen, netLeave, startMatch, setRule, sendShot, sendSnap } from './net.js';
+import { N, GOAL, COLORS, hooks, player, colorOf, newCode, netOpen, netLeave, startMatch, setRule, sendShot, sendSnap, setStage } from './net.js';
 import { wake, play, playAt, ear } from './sound.js';
 import { LOBBY, SHOW, buildLobby, updateLobby, lobbyCam } from './lobby.js';
 import { LEAN } from './actor.js';
@@ -22,11 +23,11 @@ addEventListener('resize', fit); fit();
 
 /* 혼자 연습 기록 */
 const run = { n: 0, t: 0, on: false, done: false, best: 0 }; let markT = 0, killer = '', stage = 'pick';
-const reset = () => { run.n = run.t = gun.shots = 0; run.on = run.done = false; };
+const reset = () => { run.n = run.t = gun.shots = 0; run.on = run.done = false; mixMap(++N.round); };
 const mark = () => { play('hit'); markT = 0.15; };
 function onTarget() { mark(); if (run.on && ++run.n >= GOAL) { run.on = false; run.done = true; run.best = run.best ? Math.min(run.best, run.t) : run.t; } }
 me.in = false; me.down = 0;
-buildMap(scene); buildPaint(scene); buildGun(camera, COLORS[0]); buildTargets(scene, onTarget); buildCrew(scene, mark);
+buildPaint(scene); buildGun(camera, COLORS[0]); buildTargets(scene, onTarget); buildWorld(scene, renderer); buildCrew(scene, mark);
 buildLobby(scene); buildPodium(scene); showTargets(false);
 
 /* 다시 나오기: 상대에게서 먼 자리. 시작할 때는 각자 정해진 자리 */
@@ -84,7 +85,8 @@ function ui() {
   $('#codeT').textContent = m ? N.code : '혼자 연습'; $('#bLink').style.display = m ? '' : 'none'; $('#list').replaceChildren(...roster());
   $('#bStart').style.display = host ? '' : 'none'; $('#bStart').className = first ? 'p' : ''; $('#bStart').textContent = N.phase === 'warm' ? '게임 시작' : '다시 시작';
   $('#bPlay').className = first ? '' : 'p'; $('#bPlay').disabled = m && !player(N.self); $('#bPlay').textContent = me.in ? '계속하기' : m && N.phase === 'warm' ? '몸풀기' : '들어가기';
-  document.querySelectorAll('[data-gun]').forEach(b => { const on = b.dataset.gun === N.gun; b.className = on ? 'on' : ''; b.setAttribute('aria-pressed', on); b.disabled = m && (!host || N.phase === 'play'); });
+  document.querySelectorAll('[data-gun],[data-map]').forEach(b => { const on = b.dataset.gun ? b.dataset.gun === N.gun : b.dataset.map === N.map; b.className = on ? 'on' : ''; b.setAttribute('aria-pressed', on); b.disabled = m && (!host || N.phase === 'play'); });
+  if (setMap(N.map, N.round) && me.in) { respawn(); if (!fin.on) feed(`${MAPS[N.map]} 맵으로 바뀌었습니다`); }
   if (m && me.in && !fin.on && gun.kind !== N.gun) feed(`${RULE[N.gun]}으로 바뀌었습니다`);
   $('#note').textContent = N.err; gun.by = N.self; setGun(N.gun); setGunColor(m ? colorOf(N.self) : COLORS[0]);
   $('#board').replaceChildren(...(m && me.in ? N.ps : []).map(p => { const s = el('span', `${p.name} ${p.score}`, p.id === N.self ? 'me' : ''); s.style.background = css(COLORS[p.slot]); return s; }));
@@ -95,7 +97,7 @@ try { $('#name').value = localStorage.getItem('paint-name') || ''; } catch (e) {
 $('#code').value = (new URLSearchParams(location.search).get('code') || '').toUpperCase().slice(0, 5);
 $('#menu').addEventListener('click', e => { if (e.target.closest('button')) { wake(); play('click'); } });
 $('#bSolo').onclick = () => { netLeave(); stage = 'solo'; reset(); ui(); };
-$('#guns').onclick = $('#rGuns').onclick = e => { const k = e.target.dataset.gun; if (!k || k === N.gun) return; setRule(k); if (!multi()) { reset(); run.best = 0; } };
+$('#guns').onclick = $('#maps').onclick = $('#rGuns').onclick = e => { const { gun: g, map: k } = e.target.dataset; if (g && g !== N.gun) setRule(g); else if (k && k !== N.map) setStage(k); else return; if (!multi()) { reset(); run.best = 0; } };
 $('#rSwap').onclick = () => { $('#rSwap').style.display = 'none'; $('#rGuns').style.display = ''; }; $('#rAgain').onclick = () => { if (N.phase !== 'end') return; startMatch(); $('#bPlay').click(); }; $('#rQuit').onclick = quit;
 
 $('#bHost').onclick = () => { stage = 'room'; netOpen('host', newCode(), myName()); };

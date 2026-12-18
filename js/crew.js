@@ -1,6 +1,8 @@
 import { N, colorOf, sample, claim } from './net.js';
 import { makeActor, poseActor, dropActor } from './actor.js';
 import { playAt } from './sound.js';
+import { STRIDE, me } from './player.js';
+import { world } from './maps.js';
 /* 다른 사람들: 받은 몸을 캐릭터로 그리고, 내 탄에 맞으면 방장에게 알린다 */
 const crew = new Map(); let scene, onHit = () => {};
 export function buildCrew(s, hit) { scene = s; onHit = hit; }
@@ -11,11 +13,16 @@ export function updateCrew(dt) {
     if (!S) { if (c) { c.on = false; c.A.root.visible = false; } continue; }
     let was = null; if (c && c.kind !== N.gun) { was = c; dropActor(c.A); crew.delete(p.id); c = null; }
     if (!c) {
-      c = { id: p.id, kind: N.gun, A: makeActor(colorOf(p.id), p.name, N.gun), box: {}, on: true, down: was ? was.down : 0, safe: was ? was.safe : 0, wait: 0 }; scene.add(c.A.root); crew.set(p.id, c);
+      c = { id: p.id, kind: N.gun, A: makeActor(colorOf(p.id), p.name, N.gun), box: {}, on: true, down: was ? was.down : 0, safe: was ? was.safe : 0, wait: 0, walked: 0, fly: 0 }; scene.add(c.A.root); crew.set(p.id, c);
       c.hit = o => { if (o.by !== N.self) { playAt('splat', o.p); return; } if (c.safe > 0 || c.wait > 0) return; c.wait = 0.5; onHit(); claim(c.id); };
     }
     c.on = true; c.down = Math.max(0, c.down - dt); c.safe = Math.max(0, c.safe - dt); c.wait = Math.max(0, c.wait - dt);
-    if (poseActor(c.A, Object.assign(S, { down: c.down, safe: c.safe }), dt) && !S.crouch) playAt('step', c.A.root.position, S.run ? 1.3 : 0.8);
+    poseActor(c.A, Object.assign(S, { down: c.down, safe: c.safe }), dt);
+    /* 밤에는 가까이 있을 때만 이름이 보인다 */
+    if (world.night && c.A.tag && c.A.root.position.distanceTo(me.pos) > 9) c.A.tag.visible = false;
+    /* 탈락 중이거나 막 다시 나온 동안은 착지로 치지 않는다 (다시 나온 자리가 들키지 않게) */
+    if (c.safe > 1.2) c.fly = 0; else if (!S.ground) c.fly += dt; else { if (c.fly > 0.25) { c.walked = 0; playAt('run', c.A.root.position, 1.5); } c.fly = 0; }
+    if (S.ground && !S.crouch) { c.walked += c.A.v * dt; if (c.walked > (S.run ? STRIDE.run : STRIDE.walk)) { c.walked = 0; playAt(S.run ? 'run' : 'step', c.A.root.position, S.run ? 1.3 : 0.8); } }
     /* 다시 나온 직후 0.3초는 숨긴다 (새 자리가 도착할 때까지) */
     if (c.down <= 0 && c.safe > 1.2) c.A.root.visible = false;
     Object.assign(c.box, { x0: S.x - 0.3, x1: S.x + 0.3, y0: S.y, y1: S.y + (S.crouch ? 1.2 : 1.75), z0: S.z - 0.3, z1: S.z + 0.3 });

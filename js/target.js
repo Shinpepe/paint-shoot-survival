@@ -2,7 +2,7 @@ import { groundAt } from './map.js';
 import { me } from './player.js';
 import { makeActor, poseActor } from './actor.js';
 /* 혼자 연습용 과녁: 좌우로 움직이는 캐릭터 */
-const SPOTS = [[0, -6], [0, 5], [-13, -23.7], [-26, -23.8], [13.5, -21], [24, -14.8], [22, 5.5], [17, 13], [12, 22], [-20, 18], [-23, 28.5], [-24, 2.5], [6, -6.7]];
+export const SPOTS = [[0, -6], [0, 5], [-13, -23.7], [-26, -23.8], [13.5, -21], [24, -14.8], [22, 5.5], [17, 13], [12, 22], [-20, 18], [-23, 28.5], [-24, 2.5], [6, -6.7]];
 const list = []; let time = 0, on = true;
 function place(t) {
   const free = SPOTS.filter(s => !list.some(o => o.spot === s) && Math.hypot(s[0] - me.pos.x, s[1] - me.pos.z) > 6);
@@ -25,3 +25,5 @@ export function updateTargets(dt) {
     Object.assign(t.box, { x0: x - 0.3, x1: x + 0.3, y0: t.y, y1: t.y + 1.75, z0: z - 0.3, z1: z + 0.3 });
   }
 }
+
+export function moveTargets() { list.forEach(t => { t.spot = null; }); list.forEach(place); }

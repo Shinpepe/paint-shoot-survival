@@ -12,11 +12,16 @@ function splatTex() {
   for (let i = 0; i < 16; i++) { const a = i / 16 * 6.283 + Math.random() * 0.3, d = 22 + Math.random() * 32; dot(64 + Math.cos(a) * d, 64 + Math.sin(a) * d, 10 - d * 0.14); dot(64 + Math.cos(a) * d * 0.7, 64 + Math.sin(a) * d * 0.7, 7); }
   return new THREE.CanvasTexture(cv);
 }
+let looks;
 export function buildPaint(scene) {
-  balls = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 10, 8), new THREE.MeshStandardMaterial({ roughness: 0.2 }), MAXB);
-  decals = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshStandardMaterial({ map: splatTex(), roughness: 0.18, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }), MAXD);
+  const mark = { map: splatTex(), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 };
+  /* [낮, 밤(스스로 빛난다)] */
+  looks = [[new THREE.MeshStandardMaterial({ roughness: 0.2 }), new THREE.MeshStandardMaterial({ ...mark, roughness: 0.18 })], [new THREE.MeshBasicMaterial(), new THREE.MeshBasicMaterial(mark)]];
+  balls = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 10, 8), looks[0][0], MAXB); decals = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1), looks[0][1], MAXD);
   for (const m of [balls, decals]) { m.setColorAt(0, _c.set(0xffffff)); m.count = 0; m.frustumCulled = false; scene.add(m); }
 }
+export function glowPaint(on) { [balls.material, decals.material] = looks[on ? 1 : 0]; }
+export function clearPaint() { shots.length = bits.length = 0; di = decals.count = balls.count = 0; }
 /* off: 총구에서 나온 것처럼 보이게 하는 어긋남. 0.08초 동안 조준점 쪽으로 모인다 */
 export function spawnShot(p, v, off, color, drop, by) { shots.push({ p: p.clone(), v: v.clone(), off: off.clone(), c: color, drop, by, t: 0 }); }
 function splash(p, n, color) {
@@ -32,13 +37,13 @@ function decal(p, n, color) {
 export function updatePaint(dt, targets, eye) {
   for (let i = shots.length - 1; i >= 0; i--) {
     const o = shots[i]; o.t += dt; o.v.y -= o.drop * dt; _d.copy(o.v).multiplyScalar(dt);
-    let best = null, who = null;
-    for (const s of SOLIDS) { const h = segBox(o.p, _d, s); if (h && (!best || h.t < best.t)) best = h; }
-    if (_d.y < 0 && o.p.y + _d.y < 0) { const t = -o.p.y / _d.y; if (!best || t < best.t) best = { t, n: 'y', s: 1 }; }
+    let best = null, who = null, net = false;
+    for (const s of SOLIDS) { const h = segBox(o.p, _d, s); if (h && (!best || h.t < best.t)) { best = h; net = !!s.net; } }
+    if (_d.y < 0 && o.p.y + _d.y < 0) { const t = -o.p.y / _d.y; if (!best || t < best.t) { best = { t, n: 'y', s: 1 }; net = false; } }
     for (const g of targets) { if (g.id && g.id === o.by) continue; const h = segBox(o.p, _d, g.box); if (h && (!best || h.t < best.t)) { best = h; who = g; } }
     if (best) {
       o.p.addScaledVector(_d, best.t); _n.set(0, 0, 0); _n[best.n] = best.s; splash(o.p, _n, o.c);
-      if (who) who.hit(o); else { decal(o.p, _n, o.c); play('splat', 1 / (1 + o.p.distanceTo(eye) * 0.15)); }
+      if (who) who.hit(o); else { if (!net) decal(o.p, _n, o.c); play(net ? 'clink' : 'splat', 1 / (1 + o.p.distanceTo(eye) * 0.15)); }
       shots.splice(i, 1);
     } else { o.p.add(_d); if (o.t > 3) shots.splice(i, 1); }
   }
