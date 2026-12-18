@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { SPAWNS } from './map.js';
+import { SPAWNS } from './solids.js';
 import { MAPS, buildWorld, setMap, mixMap } from './maps.js';
 import { me, T, look, spawnMe, updatePlayer } from './player.js';
 import { buildPaint, updatePaint, spawnShot } from './paint.js';
@@ -27,7 +27,7 @@ const reset = () => { run.n = run.t = gun.shots = 0; run.on = run.done = false; 
 const mark = () => { play('hit'); markT = 0.15; };
 function onTarget() { mark(); if (run.on && ++run.n >= GOAL) { run.on = false; run.done = true; run.best = run.best ? Math.min(run.best, run.t) : run.t; } }
 me.in = false; me.down = 0;
-buildPaint(scene); buildGun(camera, COLORS[0]); buildTargets(scene, onTarget); buildWorld(scene, renderer); buildCrew(scene, mark);
+buildPaint(scene); buildGun(camera, COLORS[0]); buildWorld(scene, renderer); buildTargets(scene, onTarget); buildCrew(scene, mark);
 buildLobby(scene); buildPodium(scene); showTargets(false);
 
 /* 다시 나오기: 상대에게서 먼 자리. 시작할 때는 각자 정해진 자리 */

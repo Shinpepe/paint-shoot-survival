@@ -1,4 +1,4 @@
-import { groundAt } from './map.js';
+import { groundAt } from './solids.js';
 import { N, COLORS } from './net.js';
 import { makeActor, poseActor, poseArms, dropActor } from './actor.js';
 /* 메인 화면에 서 있는 캐릭터들. x·z 서는 자리(+z 쪽을 본다) · gap 간격 · far 카메라 거리 · side 화면 오른쪽으로 미는 정도 */

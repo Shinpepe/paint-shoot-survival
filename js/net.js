@@ -2,7 +2,7 @@
    hello 들어가도 될까 · state 명단과 점수 · nope 거절 · snap 몸(초당 25번) · shot 쏜 탄 · hit 맞혔다(→방장) · kill 탈락(방장→모두) */
 const APP = 'paint-shoot-v1', V = 4, MAX = 4, HZ = 25, DELAY = 100, DOWN = 3000, SAFE = 1500;
 export const GOAL = 10, COLORS = [0xff4f7b, 0x2f9bff, 0xffa81f, 0x35c46a];
-export const N = { mode: 'solo', gun: 'rifle', map: 'day', code: '', name: '', room: null, act: null, self: 'me', host: null, err: '', ps: [], phase: 'warm', win: null, round: 0, gen: 0, peers: new Map(), sendT: 0 };
+export const N = { mode: 'solo', gun: 'rifle', map: 'city', code: '', name: '', room: null, act: null, self: 'me', host: null, err: '', ps: [], phase: 'warm', win: null, round: 0, gen: 0, peers: new Map(), sendT: 0 };
 /* main.js 가 채운다 */
 export const hooks = { change() {}, begin() {}, kill() {}, shot() {}, left() {} };
 const dead = new Map(), ABC = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
@@ -43,7 +43,7 @@ export async function netOpen(mode, code, name) {
     if (host || (N.host && N.host !== id) || !d || !Array.isArray(d.ps)) return;
     const go = d.phase === 'play' && (N.phase !== 'play' || d.round !== N.round) && N.host; N.host = id;
     N.gun = ['rifle', 'pistol', 'sniper'].includes(d.gun) ? d.gun : 'rifle';
-    N.map = d.map === 'slum' ? 'slum' : 'day';
+    N.map = d.map === 'slum' ? 'slum' : 'city';
     N.ps = d.ps.slice(0, MAX).map(p => ({ id: String(p.id), name: nm(p.name), slot: (p.slot | 0) % 4, score: p.score | 0, out: p.out | 0, at: p.at | 0 })); N.phase = d.phase; N.win = d.win; N.round = d.round; N.err = '';
     hooks.change(); if (go) hooks.begin();
   });

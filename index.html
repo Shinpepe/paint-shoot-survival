@@ -85,14 +85,14 @@ button.t{height:36px;background:none;color:var(--soft)}button.t:hover{color:var(
     <div id="pick" class="part"><input id="name" maxlength="8" placeholder="이름" aria-label="이름"><button id="bHost" class="p">방 만들기</button>
       <div class="row"><input id="code" maxlength="5" placeholder="초대 코드" aria-label="초대 코드"><button id="bJoin">놀러 가기</button></div><button id="bSolo">혼자 연습</button></div>
     <div id="room" class="part" style="display:none"><div id="codeT"></div><button id="bLink">초대 링크 복사</button><div id="list"></div>
-      <div id="guns" class="row" role="group" aria-label="총 고르기"><button data-gun="rifle">소총</button><button data-gun="pistol">권총</button><button data-gun="sniper">저격총</button></div><div id="maps" class="row" role="group" aria-label="맵 고르기"><button data-map="day">낮 도심지</button><button data-map="slum">밤 뒷골목</button></div><button id="bStart">게임 시작</button><button id="bPlay" class="p">들어가기</button><button id="bQuit" class="t">나가기</button></div>
+      <div id="guns" class="row" role="group" aria-label="총 고르기"><button data-gun="rifle">소총</button><button data-gun="pistol">권총</button><button data-gun="sniper">저격총</button></div><div id="maps" class="row" role="group" aria-label="맵 고르기"><button data-map="city">낮 도심지</button><button data-map="slum">밤 뒷골목</button></div><button id="bStart">게임 시작</button><button id="bPlay" class="p">들어가기</button><button id="bQuit" class="t">나가기</button></div>
     <p id="note" aria-live="polite"></p>
     <div id="keys"><span><b>WASD</b>이동</span><span><b>Shift</b>달리기</span><span><b>Space</b>점프</span><span><b>C</b>앉기</span><span><b>좌클릭</b>쏘기</span><span><b>우클릭</b>조준</span><span><b>R</b>재장전</span><span><b>ESC</b>메뉴</span></div>
   </div>
 </div>
 <div id="end"><b>게임 종료!</b><span id="endS"></span></div>
 <div id="result"><div id="rWin"></div><div id="rMine">내 순위<div id="rRank"></div><span id="rScore"></span></div><div id="rTags"></div>
-  <div id="rAct"><div id="rHost" class="row"><button id="rAgain" class="p">한 게임 더</button><button id="rSwap">총·맵 바꾸기</button><div id="rGuns" class="row" style="display:none" role="group" aria-label="총과 맵 고르기"><button data-gun="rifle">소총</button><button data-gun="pistol">권총</button><button data-gun="sniper">저격총</button><button data-map="day">낮 도심지</button><button data-map="slum">밤 뒷골목</button></div></div><div id="rWait">방장이 다음 게임을 준비중입니다</div></div>
+  <div id="rAct"><div id="rHost" class="row"><button id="rAgain" class="p">한 게임 더</button><button id="rSwap">총·맵 바꾸기</button><div id="rGuns" class="row" style="display:none" role="group" aria-label="총과 맵 고르기"><button data-gun="rifle">소총</button><button data-gun="pistol">권총</button><button data-gun="sniper">저격총</button><button data-map="city">낮 도심지</button><button data-map="slum">밤 뒷골목</button></div></div><div id="rWait">방장이 다음 게임을 준비중입니다</div></div>
   <button id="rQuit">나가기</button></div>
 <script type="module" src="./js/main.js"></script>
 </body></html>

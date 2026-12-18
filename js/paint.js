@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { SOLIDS, segBox } from './map.js';
+import { SOLIDS, segBox } from './solids.js';
 import { play } from './sound.js';
 /* 날아가는 물감탄 · 튀는 방울 · 벽에 남는 자국 (오래된 것부터 지워진다) */
 const V3 = THREE.Vector3, MAXB = 300, MAXD = 500, FRONT = new V3(0, 0, 1);

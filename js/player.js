@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { SOLIDS, SPAWNS, groundAt } from './map.js';
+import { SOLIDS, SPAWNS, groundAt } from './solids.js';
 import { play } from './sound.js';
 /* 조작감 값: 콘솔에서 T.run = 8 처럼 바로 바꿔 볼 수 있다
    walk·run·low 빠르기(m/s) · accel·air 땅·공중 가속 · jump 뛰는 힘 · step 그냥 올라서는 턱(m) · sens 마우스 감도 */
