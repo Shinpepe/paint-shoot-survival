@@ -31,7 +31,61 @@ function materials() {
     draw: mat({ map: sheet(512, 360, (g, w, h) => { g.fillStyle = '#fffdf4'; g.fillRect(0, 0, w, h); g.lineWidth = 9; g.lineCap = 'round'; dot(g, 425, 75, 38, '#f0b63e'); g.strokeStyle = '#4b8a56'; g.beginPath(); g.moveTo(20, 305); g.quadraticCurveTo(250, 265, 490, 308); g.stroke(); g.strokeStyle = '#c8554b'; g.strokeRect(80, 165, 125, 112); g.beginPath(); g.moveTo(65, 165); g.lineTo(142, 92); g.lineTo(220, 165); g.stroke(); g.strokeStyle = '#3f78b5'; for (const x of [285, 345]) { g.beginPath(); g.arc(x, 185, 18, 0, 7); g.moveTo(x, 203); g.lineTo(x, 252); g.lineTo(x - 16, 280); g.moveTo(x, 252); g.lineTo(x + 16, 280); g.moveTo(x - 24, 224); g.lineTo(x + 24, 224); g.stroke(); } }) }),
   };
 }
+/* ── 그림 · 지구본 · 슬리퍼 ── */
+/* 지구본의 땅 모양: [경도, 위도] */
+const LAND = [
+  [[-168,66],[-156,71],[-128,70],[-110,68],[-95,69],[-82,68],[-78,62],[-92,59],[-88,56],[-80,52],[-78,58],[-70,61],[-62,57],[-56,52],[-66,48],[-64,45],[-70,43],[-75,38],[-81,31],[-80,26],[-84,30],[-94,29],[-97,25],[-95,18],[-87,21],[-88,15],[-83,10],[-78,8],[-86,12],[-95,16],[-106,22],[-113,31],[-121,35],[-124,42],[-125,49],[-135,58],[-150,60],[-162,56],[-158,60],[-166,62]],
+  [[-70,77],[-55,82],[-30,83],[-20,76],[-25,70],[-42,61],[-52,66],[-58,75]],
+  [[-78,8],[-72,12],[-62,10],[-51,4],[-44,-2],[-35,-6],[-39,-15],[-42,-23],[-49,-28],[-57,-36],[-64,-41],[-67,-48],[-69,-54],[-74,-50],[-73,-40],[-71,-28],[-71,-18],[-77,-12],[-81,-5],[-79,1]],
+  [[-6,35],[10,37],[20,32],[32,31],[37,21],[43,12],[51,11],[43,0],[39,-7],[40,-15],[35,-22],[31,-29],[20,-35],[17,-29],[12,-17],[13,-6],[9,2],[5,5],[-5,5],[-11,7],[-17,14],[-16,23],[-9,31]],
+  [[-9,37],[-9,43],[-2,44],[-4,48],[3,51],[8,54],[9,57],[12,55],[20,55],[24,59],[29,60],[22,63],[24,66],[17,62],[18,59],[13,56],[6,58],[6,62],[14,68],[26,71],[40,67],[60,69],[70,73],[90,75],[104,78],[114,74],[140,73],[160,70],[179,69],[178,64],[163,60],[160,53],[156,57],[142,59],[136,54],[140,48],[130,42],[127.5,40],[129.5,37],[129,35],[126,34],[126,38],[124,40],[121,39],[118,38],[122,36],[121,29],[114,22],[108,21],[109,13],[105,9],[100,13],[103,2],[98,9],[97,17],[91,22],[86,20],[80,14],[77,8],[73,17],[70,22],[61,25],[50,30],[56,25],[59,22],[52,16],[43,13],[39,21],[34,28],[36,36],[27,37],[27,41],[41,41],[38,45],[31,46],[28,43],[23,38],[19,42],[13,45],[18,40],[15,38],[10,44],[3,43],[-1,37]],
+  [[-5,50],[1,51],[0,54],[-3,58],[-5,57],[-3,54]], [[130,32],[135,34],[140,36],[142,41],[145,44],[141,45],[139,39],[133,36]], [[114,-22],[122,-18],[130,-12],[137,-12],[141,-17],[143,-11],[146,-19],[153,-27],[150,-37],[144,-38],[138,-34],[130,-32],[118,-35],[115,-33]],
+  [[173,-35],[178,-38],[174,-41],[168,-46],[171,-42]], [[49,-12],[50,-16],[47,-25],[44,-22]], [[109,1],[117,7],[118,1],[115,-4],[110,-2]], [[95,5],[104,-2],[105,-6],[99,0]], [[131,-1],[141,-3],[150,-10],[143,-9],[138,-8]], [[-23,65],[-14,66],[-18,63]],
+];
+function pictures() {
+  M.slip = mat({ color: 0x6f9fc0, roughness: 1, side: THREE.DoubleSide });
+  M.earth = mat({ roughness: 0.35, map: sheet(2048, 1024, (g, w, h) => {
+    const X = v => (v + 180) / 360 * w, Y = v => (90 - v) / 180 * h, a = g.createLinearGradient(0, 0, 0, h); a.addColorStop(0, '#8cc4da'); a.addColorStop(0.5, '#3f8dbb'); a.addColorStop(1, '#8cc4da'); g.fillStyle = a; g.fillRect(0, 0, w, h);
+    const P = new Path2D(); for (const L of LAND) { const q = L.map(([x, y]) => [X(x), Y(y)]), n = q.length, mid = i => [(q[i % n][0] + q[(i + 1) % n][0]) / 2, (q[i % n][1] + q[(i + 1) % n][1]) / 2]; P.moveTo(...mid(n - 1)); for (let i = 0; i < n; i++) P.quadraticCurveTo(...q[i], ...mid(i)); P.closePath(); }
+    g.lineJoin = 'round'; g.strokeStyle = 'rgba(190,230,235,.55)'; g.lineWidth = 16; g.stroke(P); g.fillStyle = '#8db86a'; g.fill(P); g.save(); g.clip(P);
+    for (const [x, y, p, q, c] of [[10, 23, 32, 11, '#e3c98a'], [47, 24, 14, 10, '#e3c98a'], [98, 42, 22, 8, '#d9c188'], [133, -25, 16, 9, '#dcb877'], [-110, 37, 11, 10, '#d3bd80'], [-60, -5, 17, 11, '#4f9152'], [20, 0, 12, 8, '#4f9152'], [100, 61, 52, 8, '#5f9a68'], [-105, 57, 34, 8, '#5f9a68'], [85, 33, 14, 4, '#f3f1ea'], [-42, 74, 32, 14, '#f7f9f8'], [90, 78, 80, 6, '#eef3f1'], [-100, 72, 60, 5, '#eef3f1']]) for (const k of [1, 0.8, 0.6, 0.4]) { g.globalAlpha = 0.38; g.fillStyle = c; g.beginPath(); g.ellipse(X(x), Y(y), p * k * w / 360, q * k * h / 180, 0, 0, 7); g.fill(); }
+    g.restore(); g.strokeStyle = '#55794a'; g.lineWidth = 3; g.stroke(P);
+    g.fillStyle = '#f5f8f8'; g.beginPath(); g.moveTo(0, h); for (let i = 0; i <= 48; i++) g.lineTo(i * w / 48, Y(-72 + Math.sin(i / 48 * 6 * PI) * 3)); g.lineTo(w, h); g.fill();
+    g.strokeStyle = 'rgba(255,255,255,.3)'; g.lineWidth = 2; for (let v = -150; v <= 180; v += 30) { g.beginPath(); g.moveTo(X(v), 0); g.lineTo(X(v), h); g.stroke(); } for (const v of [-60, -30, 0, 30, 60]) { g.lineWidth = v ? 2 : 5; g.beginPath(); g.moveTo(0, Y(v)); g.lineTo(w, Y(v)); g.stroke(); }
+  }) });
 
+  /* 크레파스 그림 다섯 장 */
+  const way = (g, p) => { g.beginPath(); p.forEach((q, i) => i ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1])); }, edge = g => { g.strokeStyle = 'rgba(50,40,45,.75)'; g.lineWidth = 4; g.stroke(); };
+  const line = (g, c, w, p) => { way(g, p); g.strokeStyle = c; g.lineWidth = w; g.stroke(); }, poly = (g, c, p) => { way(g, p); g.closePath(); g.fillStyle = c; g.fill(); edge(g); }, egg = (g, c, x, y, a, b, r = 0) => { g.beginPath(); g.ellipse(x, y, a, b, r, 0, 7); g.fillStyle = c; g.fill(); edge(g); };
+  const rub = (g, c, x0, x1, y0, y1, n) => { g.globalAlpha = 0.5; line(g, c, 10, [...Array(n + 1)].map((_, i) => [x0 + (x1 - x0) * i / n, (i % 2 ? y0 : y1) + rand(-5, 5)])); g.globalAlpha = 1; };
+  const star = (g, x, y, r, c) => poly(g, c, [...Array(10)].map((_, i) => { const a = i * PI / 5, k = i % 2 ? r * 0.45 : r; return [x + Math.sin(a) * k, y - Math.cos(a) * k]; }));
+  const page = (bg, f) => mat({ roughness: 0.95, map: sheet(512, 360, (g, w, h) => { g.lineCap = g.lineJoin = 'round'; g.fillStyle = bg; g.fillRect(0, 0, w, h); f(g); speck(g, w, h, 900, 0.1); }) });
+  M.pics = [
+    page('#2d3866', g => { rub(g, '#46559a', 0, 512, 10, 350, 46); for (const [x, y, r] of [[60, 60, 17], [170, 120, 11], [430, 290, 16], [330, 50, 13], [90, 290, 12], [470, 150, 10]]) star(g, x, y, r, '#f4d35e'); egg(g, '#e89a5b', 410, 95, 46, 46); line(g, '#f3dfb0', 9, [[340, 118], [410, 108], [480, 74]]); poly(g, '#f0793f', [[215, 262], [250, 345], [268, 290], [290, 345], [318, 262]]); poly(g, '#d8483f', [[212, 190], [165, 268], [222, 258]]); poly(g, '#d8483f', [[318, 190], [366, 268], [308, 258]]); egg(g, '#f2efe6', 265, 170, 56, 108); poly(g, '#d8483f', [[222, 104], [265, 38], [308, 104]]); egg(g, '#7cc3e0', 265, 155, 25, 25); }),
+    page('#fff8e4', g => { rub(g, '#79b657', 0, 512, 300, 356, 60); poly(g, '#9a6b4f', [[20, 300], [85, 150], [125, 150], [190, 300]]); for (const [x, y] of [[82, 130], [108, 100], [130, 122]]) egg(g, '#e8663f', x, y, 17, 14); egg(g, '#f3b73c', 452, 58, 34, 34); for (let i = 0; i < 6; i++) poly(g, '#f0a03c', [[232 + i * 34, 178 - Math.sin(i / 5 * PI) * 26], [248 + i * 34, 138 - Math.sin(i / 5 * PI) * 26], [264 + i * 34, 178 - Math.sin(i / 5 * PI) * 26]]); poly(g, '#5fa25a', [[400, 215], [490, 262], [395, 262]]); egg(g, '#5fa25a', 325, 222, 100, 58); poly(g, '#5fa25a', [[232, 215], [210, 110], [250, 100], [290, 190]]); egg(g, '#5fa25a', 205, 108, 46, 28); for (const x of [272, 320, 365]) poly(g, '#5fa25a', [[x, 262], [x, 318], [x + 28, 318], [x + 28, 262]]); dot(g, 196, 98, 6, '#26222c'); line(g, '#26222c', 4, [[166, 116], [184, 124], [206, 121]]); }),
+    page('#cfeaf2', g => { rub(g, '#62b3d2', 0, 512, 80, 350, 50); line(g, '#3d88b5', 9, [...Array(27)].map((_, i) => [i * 20, 62 + (i % 2 ? -10 : 8)])); egg(g, '#5275a8', 330, 165, 110, 62); poly(g, '#5275a8', [[428, 150], [492, 105], [486, 160], [498, 200]]); egg(g, '#eef3f5', 312, 198, 78, 22); dot(g, 258, 152, 7, '#1f2330'); line(g, '#7cc7e8', 8, [[322, 98], [318, 62], [290, 46]]); line(g, '#7cc7e8', 8, [[322, 98], [328, 60], [356, 46]]); for (const [x, y, c] of [[95, 145, '#ee8044'], [150, 250, '#e9c140'], [60, 285, '#d96a8a']]) { poly(g, c, [[x + 26, y], [x + 56, y - 20], [x + 56, y + 20]]); egg(g, c, x, y, 34, 21); dot(g, x - 16, y - 4, 4, '#1f2330'); } for (const x of [230, 400, 455]) line(g, '#4c9a5f', 10, [[x, 356], [x - 12, 325], [x + 10, 300], [x - 6, 270]]); star(g, 320, 322, 21, '#ee9a4a'); }),
+    page('#fffdf3', g => { for (const [x, y, r, c] of [[70, 70, 34, '#ff4f7b'], [250, 48, 26, '#2f9bff'], [440, 80, 38, '#35c46a'], [160, 100, 18, '#ffa81f']]) { dot(g, x, y, r, c); for (let i = 0; i < 8; i++) dot(g, x + Math.cos(i * 0.8) * r * 1.45, y + Math.sin(i * 0.8) * r * 1.45, r * 0.2, c); } rub(g, '#83b96a', 0, 512, 318, 356, 60); ['#ff4f7b', '#2f9bff', '#ffa81f', '#35c46a'].forEach((c, i) => { const x = 85 + i * 114; line(g, '#e9b78e', 9, [[x - 57, 238], [x, 226], [x + 57, 238]]); for (const s of [-1, 1]) line(g, '#4a5270', 12, [[x, 275], [x + s * 18, 328]]); poly(g, c, [[x - 24, 212], [x + 24, 212], [x + 32, 282], [x - 32, 282]]); egg(g, '#f3c9a2', x, 176, 36, 36); line(g, '#5b3d2e', 13, [[x - 30, 160], [x - 12, 142], [x + 12, 142], [x + 30, 160]]); for (const s of [-1, 1]) dot(g, x + s * 12, 173, 4, '#26222c'); line(g, '#c8483f', 4, [[x - 12, 189], [x, 196], [x + 12, 189]]); }); }),
+    page('#e8f4fa', g => { ['#e0524a', '#f0913e', '#f2cf4a', '#62ad5d', '#4a8fd0', '#8462b4'].forEach((c, i) => { g.strokeStyle = c; g.lineWidth = 19; g.beginPath(); g.arc(256, 292, 222 - i * 19, PI, 2 * PI); g.stroke(); }); for (const x of [62, 450]) for (const [a, b, r] of [[-34, 8, 27], [0, -10, 36], [34, 8, 27]]) dot(g, x + a, 285 + b, r, '#ffffff'); rub(g, '#7db862', 0, 512, 318, 356, 60); for (const [x, c] of [[190, '#e8658a'], [258, '#f0b63e'], [326, '#8462b4']]) { line(g, '#4b8a4c', 7, [[x, 340], [x, 270]]); for (let i = 0; i < 6; i++) egg(g, c, x + Math.cos(i * PI / 3) * 17, 262 + Math.sin(i * PI / 3) * 17, 11, 11); egg(g, '#fff3b8', x, 262, 10, 10); } }),
+  ];
+}
+/* 지구본: 비스듬한 축과 금색 테, 받침 */
+function earth(x, y, z) {
+  const c = y + 1.95, t = 0.41, r = 1.42; tube(M.dark, 0.62, 0.8, 0.14, x, y + 0.07, z); tube(M.gold, 0.16, 0.34, 0.2, x, y + 0.24, z); tube(M.gold, 0.09, 0.09, 0.25, x, y + 0.44, z);
+  put(new THREE.SphereGeometry(1.3, 56, 36).rotateY(PI / 3), M.earth, x, c, z, true, 0, 0, -t); put(new THREE.TorusGeometry(r, 0.06, 12, 64, PI), M.gold, x, c, z, true, 0, 0, -(Q + t)); for (const s of [-1, 1]) ball(M.gold, 0.11, x + s * Math.sin(t) * r, c + s * Math.cos(t) * r, z);
+  S(x - 0.6, x + 0.6, y, y + 0.5, z - 0.6, z + 0.6); circ(x, z, 1.02, y + 0.6, y + 3.2);
+}
+/* 슬리퍼: 발 모양 밑창과 둥근 발등, 털 장식 */
+function slipper(x, z, ry) {
+  const L = 1.45, half = s => 0.52 * Math.sqrt(Math.max(0, 1 - s ** 4)) * (0.87 + 0.13 * s), out = []; for (let i = 0; i <= 24; i++) { const s = -Math.cos(i / 24 * PI); out.push([half(s), s * L]); } for (let i = 23; i > 0; i--) { const s = -Math.cos(i / 24 * PI); out.push([-half(s), s * L]); }
+  const foot = k => new THREE.Shape(out.map(([a, b]) => new THREE.Vector2(a * k, b * k))), arch = (s, a) => { const h = 0.66 * Math.sin(Math.min(1, (1 - s) / 0.8) * Q) ** 0.8; return [Math.cos(a) * (half(s) + 0.02), 0.2 + h * Math.max(0, Math.sin(a)) ** 0.8, -s * L]; };
+  zone('슬리퍼', x - 0.68, x + 0.68, z - 1.5, z + 1.5); C(null, x, z, 1.1, 2.9, 0.25); C(null, x, z - 0.72, 1.1, 1.45, 0.84);
+  place(x, 0, z, ry, () => {
+    put(new THREE.ExtrudeGeometry(foot(1), { depth: 0.16, bevelEnabled: true, bevelThickness: 0.04, bevelSize: 0.03, bevelSegments: 3 }).rotateX(-Q), M.linen, 0, 0.04, 0); put(new THREE.ShapeGeometry(foot(0.92)).rotateX(-Q), M.fur2, 0, 0.25, 0, false);
+    const P = [], U = [], I = []; for (let j = 0; j <= 14; j++) for (let i = 0; i <= 24; i++) { P.push(...arch(0.99 - j / 14 * 1.04, i / 24 * PI)); U.push(i / 24, j / 14); if (i < 24 && j < 14) { const k = j * 25 + i; I.push(k, k + 25, k + 1, k + 1, k + 25, k + 26); } }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.setIndex(I); g.computeVertexNormals(); put(g, M.slip, 0, 0, 0);
+    put(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([...Array(13)].map((_, i) => new V3(...arch(-0.05, i / 12 * PI)))), 36, 0.08, 10, false), M.linen, 0, 0, 0); ball(M.linen, 0.17, 0, 0.9, -0.55);
+  });
+}
 /* ── 글자판과 책 ── */
 function sign(text, c, w, h, x, y, z, ry) {
   const t = lettered(sheet(w * 120, h * 120, (g, W, K) => { g.fillStyle = c; g.fillRect(0, 0, W, K); g.strokeStyle = '#fff3d6'; g.lineWidth = K * 0.06; g.strokeRect(K * 0.1, K * 0.1, W - K * 0.2, K * 0.8); let s = K * 0.58; g.font = `400 ${s}px ${FONT}`; const k = g.measureText(text).width, L = W - K * 0.5; if (k > L) g.font = `400 ${s * L / k}px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#fffaf0'; g.fillText(text, W / 2, K / 2 + 2); }), text), m = mat({ map: t, roughness: 0.6 });
@@ -52,7 +106,7 @@ function climb(ax, dir, s, lo, hi, n, y0 = 0) {
   }
 }
 /* 책장에 세워 둔 책들 */
-function spines(z0, z1, y, max) { S(22.7, 24.6, y, y + max - 0.3, z0, z1); let z = z0; while (z < z1 - 0.2) { const t = Math.min(rand(0.25, 0.5), z1 - z), h = rand(max - 0.7, max); box(cover(), 23.65, y + h / 2, z + t / 2, 1.9, h, t - 0.02); box(M.page, 23.7, y + h + 0.005, z + t / 2, 1.7, 0.02, t - 0.1, false); for (const v of [0.25, 0.72]) box(M.gold, 22.69, y + h * v, z + t / 2, 0.03, 0.12, t - 0.08, false); z += t; } }
+function spines(z0, z1, y, max) { S(21.7, 23.3, y, y + max - 0.3, z0, z1); let z = z0; while (z < z1 - 0.2) { const t = Math.min(rand(0.25, 0.5), z1 - z), h = rand(max - 0.7, max); box(cover(), 22.5, y + h / 2, z + t / 2, 1.6, h, t - 0.02); box(M.page, 22.55, y + h + 0.005, z + t / 2, 1.4, 0.02, t - 0.1, false); for (const v of [0.25, 0.72]) box(M.gold, 21.69, y + h * v, z + t / 2, 0.03, 0.12, t - 0.08, false); z += t; } }
 const globe = (m, r, x, y, z) => { put(new THREE.SphereGeometry(r, 32, 22), m, x, y + r, z); circ(x, z, r * 0.78, y, y + r * 1.86); };
 
 /* ── 가구 ── */
@@ -75,7 +129,7 @@ function desk() {
   for (const y of [1.4, 3.8, 6.2]) { box(M.oak, 18.56, y, -11.7, 0.1, 2.1, 3.8); ball(M.gold, 0.2, 18.4, y, -11.7); }
   /* 노트북 · 지구본 · 연필꽂이 · 컵 · 우유갑 · 휴지 상자 · 스탠드 */
   B(M.metal, 20.8, 23.3, 8, 8.15, -8.8, -5.2); B(M.metal, 23.15, 23.3, 8.15, 10.5, -8.8, -5.2); put(new THREE.PlaneGeometry(3.4, 2.1), M.screen, 23.13, 9.33, -7, false, -Q); box(M.black, 21.9, 8.16, -7, 1.3, 0.02, 3.1, false);
-  tube(M.oak, 0.8, 0.9, 0.2, 22.8, 8.1, -12.2); ring(M.gold, 1.4, 0.06, 22.8, 9.75, -12.2, 0); globe(M.tBlue, 1.3, 22.8, 8.45, -12.2); for (const [a, b, s] of [[0.6, 0.5, 0.55], [2.3, 0.1, 0.65], [4, 0.6, 0.45], [5.2, -0.4, 0.5]]) put(new THREE.SphereGeometry(s, 16, 12), M.tGreen, 22.8 + Math.cos(a) * Math.cos(b) * 0.87, 9.75 + Math.sin(b) * 0.87, -12.2 + Math.sin(a) * Math.cos(b) * 0.87);
+  earth(22.8, 8, -12.2);
   tube(M.tRed, 0.5, 0.45, 1.2, 23.6, 8.6, -3.8); circ(23.6, -3.8, 0.5, 8, 9.2); for (let i = 0; i < 6; i++) { const a = i / 6 * 2 * PI, x = 23.6 + Math.cos(a) * 0.25, z = -3.8 + Math.sin(a) * 0.25, m = [M.tYel, M.tGreen, M.tBlue][i % 3]; bar(m, [x, 8.3, z], [x + Math.cos(a) * 0.3, 10, z + Math.sin(a) * 0.3], 0.06); ball(M.black, 0.06, x + Math.cos(a) * 0.3, 10.04, z + Math.sin(a) * 0.3); }
   tube(M.linen, 0.5, 0.45, 1.1, 20.2, 8.55, -12.6); ring(M.linen, 0.3, 0.07, 20.2, 8.6, -12, 0, Q); circ(20.2, -12.6, 0.5, 8, 9.1); C(M.cov[1], 20, -3.4, 2.6, 1.3, 1.2, 8); put(rbox(1.2, 0.5, 0.4, 0.15), M.linen, 20, 9.35, -3.4); C(M.cov[5], 22, -1.6, 0.85, 0.85, 1.9, 8); box(M.white, 22, 10.1, -1.6, 0.8, 0.4, 0.1);
   bar(M.metal, [24.2, 8, -9.8], [24.2, 11, -9.8], 0.09); bar(M.metal, [24.2, 11, -9.8], [22.9, 11.8, -9.8], 0.08); cone(M.tYel, 0.8, 0.9, 22.8, 11.7, -9.8, 1); ball(M.lit, 0.3, 22.8, 11.25, -9.8); tube(M.metal, 0.6, 0.7, 0.16, 24.1, 8.08, -9.8); S(24.05, 24.35, 8, 11, -9.95, -9.65); lamp(22.6, 10.8, -9.6, 0xffd9a0, 18, 11);
@@ -85,9 +139,10 @@ function desk() {
 }
 function shelf() {
   const o = M.white; zone('책장', 21.5, 24.8, -0.1, 9.9); B(o, 21.5, 24.8, 0, 15, 9.6, 9.9); B(o, 21.5, 24.8, 0, 0.3, -0.1, 9.6); B(o, 21.5, 24.8, 0.3, 7.5, -0.1, 0.2); B(o, 21.5, 24.65, 3.9, 4.2, 0.2, 9.6); B(o, 21.5, 24.8, 7.5, 7.8, -0.1, 9.6); B(o, 21.5, 24.65, 11.1, 11.4, 3.2, 9.6); B(o, 21.5, 24.8, 15, 15.3, 3.2, 9.9);
-  B(M.oak, 24.65, 24.8, 0.3, 7.5, 0.2, 9.6); B(M.oak, 24.65, 24.8, 7.8, 15, 3.2, 9.6); B(o, 21.5, 24.65, 11.4, 15, 3.2, 3.5); B(o, 24.2, 24.65, 7.8, 11.1, 3.2, 3.5); B(o, 21.5, 21.8, 7.8, 11.1, 3.2, 3.5);
-  spines(4.6, 9.5, 0.3, 2.9); spines(0.3, 4.9, 4.2, 2.8); spines(6.2, 9.5, 7.8, 2.8); spines(3.6, 9.5, 11.4, 2.9); climb('z', -1, 12.5, 19.85, 21.45, 14);
-  C(M.tRed, 23.7, 1.4, 1.3, 1.3, 1.3, 0.3); C(M.yellow, 23.8, 8.2, 1.2, 1.2, 1.2, 4.2); C(M.green, 24, 0.8, 1.1, 1.1, 1.1, 7.8); globe(M.tYel, 0.9, 23.2, 15.3, 5); C(M.card, 23.2, 7.6, 2.2, 2.6, 1.6, 15.3);
+  B(M.oak, 24.65, 24.8, 0.3, 7.5, 0.2, 9.6); B(M.oak, 24.65, 24.8, 7.8, 15, 3.2, 9.6); B(o, 21.5, 24.65, 11.4, 15, 3.2, 3.5); B(o, 24.45, 24.65, 7.8, 11.1, 3.2, 3.5); B(o, 21.5, 21.7, 7.8, 11.1, 3.2, 3.5);
+  /* 책은 앞쪽에 꽂고 뒤로 1.3m 길을 비운다. 책 사이가 드나드는 문 */
+  spines(1.7, 4.4, 0.3, 2.9); spines(5.9, 9.5, 0.3, 2.8); spines(1.6, 5.9, 4.2, 2.8); spines(7.7, 9.5, 4.2, 2.9); spines(3.6, 7.2, 7.8, 2.8); spines(8.6, 9.5, 7.8, 2.8); spines(3.6, 9.5, 11.4, 2.9);
+  climb('z', -1, 12.5, 19.85, 21.45, 14); C(M.green, 22.2, 0.9, 1.1, 1.1, 1.1, 7.8); globe(M.tYel, 0.9, 23.2, 15.3, 5); C(M.card, 23.2, 7.6, 2.2, 2.6, 1.6, 15.3);
 }
 
 /* ── 장난감 ── */
@@ -124,8 +179,8 @@ function toys() {
   zone('신발 상자', 4.7, 8.3, 6.9, 9.1); C(M.card, 6.5, 8, 3.5, 2.1, 1.3); box(M.tRed, 6.5, 1.22, 8, 3.6, 0.4, 2.2); S(4.7, 8.3, 1.02, 1.42, 6.9, 9.1);
   zone('장난감 자동차', 6.5, 9.5, -0.3, 1.3); S(6.5, 9.5, 0, 0.95, -0.25, 1.25); S(7.2, 8.7, 0.95, 1.6, -0.15, 1.15); put(rbox(3, 0.65, 1.5, 0.2), M.tYel, 8, 0.62, 0.5); put(rbox(1.5, 0.7, 1.3, 0.2), M.tBlue, 7.95, 1.25, 0.5); for (const a of [7.1, 8.9]) for (const b of [-0.2, 1.2]) { put(new THREE.CylinderGeometry(0.36, 0.36, 0.22, 24).rotateX(Q), M.black, a, 0.36, b); put(new THREE.CylinderGeometry(0.17, 0.17, 0.25, 16).rotateX(Q), M.linen, a, 0.36, b); }
   zone('북', -7.4, -4.6, 6.6, 9.4); tube(M.tRed, 1.35, 1.35, 1.5, -6, 0.75, 8); for (const y of [0.1, 1.45]) ring(M.gold, 1.36, 0.08, -6, y, 8); tube(M.linen, 1.3, 1.3, 0.04, -6, 1.52, 8); circ(-6, 8, 1.35, 0, 1.54); for (let i = 0; i < 12; i++) { const a = i / 6 * PI, b = a + PI / 12; bar(M.linen, [-6 + Math.cos(a) * 1.37, 0.15, 8 + Math.sin(a) * 1.37], [-6 + Math.cos(b) * 1.37, 1.4, 8 + Math.sin(b) * 1.37], 0.03); }
-  for (const [a, b] of [[-2.6, -1.6], [-1.2, -1.25]]) { zone('슬리퍼', a - 0.55, a + 0.55, b - 1.45, b + 1.45); C(null, a, b, 1.1, 2.9, 0.25); C(null, a, b - 0.7, 1.1, 1.4, 0.8); put(rbox(1.1, 0.25, 2.9, 0.12), M.linen, a, 0.125, b); put(rbox(1.12, 0.72, 1.4, 0.28), M.tBlue, a, 0.44, b - 0.72); }
-  for (const [a, b, r, m] of [[10.5, 4, 1.1, M.tRed], [-10, 2.5, 1.1, M.tGreen], [1.5, 20, 1.2, M.linen], [20.2, -23, 1.3, M.pot]]) { zone('공', a - r, a + r, b - r, b + r); globe(m, r, a, 0, b); ring(M.black, r * 1.003, 0.025, a, r, b, 0); ring(M.black, r * 1.003, 0.025, a, r, b, 0, Q); }
+  slipper(-2.6, -1.6, 0.1); slipper(-1.2, -1.25, -0.08);
+  for (const [a, b, r, m] of [[10.5, 4, 1.1, M.tRed], [-7.5, 12.2, 1.1, M.tGreen], [1.5, 20, 1.2, M.linen], [20.2, -23, 1.3, M.pot]]) { zone('공', a - r, a + r, b - r, b + r); globe(m, r, a, 0, b); ring(M.black, r * 1.003, 0.025, a, r, b, 0); ring(M.black, r * 1.003, 0.025, a, r, b, 0, Q); }
   /* 글자 블록 */
   const cube = (m, a, b, n = 1) => { zone('글자 블록', a - 0.55, a + 0.55, b - 0.55, b + 0.55); for (let i = 0; i < n; i++) { C([m, M.tYel, M.tGreen][i], a, b, 1.1, 1.1, 1.1, i * 1.1); for (const s of [0, Q, PI, -Q]) put(new THREE.RingGeometry(0.2, 0.34, 4, 1, PI / 4), M.linen, a + Math.sin(s) * 0.555, 0.55 + i * 1.1, b + Math.cos(s) * 0.555, false, s); } };
   cube(M.tBlue, 2, 8.6, 2); cube(M.tRed, 3.2, 8.8); cube(M.tRed, -9.6, 10.6, 2); cube(M.tGreen, -9.6, 9.4); cube(M.tBlue, 12, 10, 2); cube(M.tRed, -12, -1.4); cube(M.tBlue, 10.4, -10.4, 2); cube(M.tRed, 8.4, -14);
@@ -194,7 +249,7 @@ function shell() {
   /* 문 */
   box(M.white, 3, 11.2, 24.94, 10.2, 22.4, 0.2, false); box(M.oak, 3, 11, 24.84, 9, 21.6, 0.2, false); for (const y of [5.6, 15.6]) for (const s of [-1, 1]) box(M.white, 3 + s * 2.1, y, 24.72, 3.1, 8, 0.1, false); ball(M.gold, 0.45, -0.6, 10.8, 24.4);
   /* 벽에 걸린 것들 */
-  for (const [x, y, z, ry, w, h] of [[-24.96, 13, 2, Q, 7, 5], [-24.96, 12, 12, Q, 5, 3.6], [-13, 14, 24.96, PI, 7, 5], [24.96, 14.5, -7, -Q, 7, 5]]) place(x, y, z, ry, () => { box(M.oak, 0, 0, 0.06, w + 0.5, h + 0.5, 0.12, false); put(new THREE.PlaneGeometry(w, h), M.draw, 0, 0, 0.13, false); });
+  [[-24.96, 13, 2, Q, 7, 5], [-24.96, 12, 12, Q, 5, 3.6], [-13, 14, 24.96, PI, 7, 5], [24.96, 14.5, -7, -Q, 7, 5], [-15, 15.5, -24.96, 0, 7, 5]].forEach(([x, y, z, ry, w, h], i) => place(x, y, z, ry, () => { box([M.oak, M.tBlue, M.white, M.tRed, M.tYel][i], 0, 0, 0.06, w + 0.5, h + 0.5, 0.12, false); put(new THREE.PlaneGeometry(w, h), M.pics[i], 0, 0, 0.13, false); }));
   tube(M.white, 2.2, 2.2, 0.4, 0, H - 0.2, 0); put(new THREE.SphereGeometry(1.9, 28, 12, 0, 7, Q, Q).scale(1, 0.5, 1), M.lit, 0, H - 0.4, 0, false);
 }
 /* 바닥: 나무 마루와 둥근 깔개, 물건 둘레의 그늘 */
@@ -207,7 +262,7 @@ const floorTex = () => sheet(2560, 2560, (g, W) => {
 const airTex = () => { const t = sheet(512, 256, (g, w, h) => { const a = g.createLinearGradient(0, 0, 0, h); [[0, '#fffaf0'], [0.45, '#f1e0c6'], [0.55, '#d9b78e'], [1, '#a57f5c']].forEach(s => a.addColorStop(...s)); g.fillStyle = a; g.fillRect(0, 0, w, h); g.fillStyle = '#eaf6ff'; g.fillRect(w * 0.18, h * 0.2, w * 0.16, h * 0.22); }); t.mapping = THREE.EquirectangularReflectionMapping; return t; };
 
 export function buildRoom(r) {
-  begin(r, '장난감 방', ROOM.lamp); pick = 0; materials(); shell(); bed(); desk(); shelf(); castle(); toybox(); dollhouse(); toys();
+  begin(r, '장난감 방', ROOM.lamp); pick = 0; materials(); pictures(); shell(); bed(); desk(); shelf(); castle(); toybox(); dollhouse(); toys();
   station('침대역', '#3f7396', 'x', -15, -7, -8.2, -6.2, -1); station('책상역', '#b9504a', 'z', 12.4, 14.4, -15.5, -10.2, -1); station('책장역', '#57875c', 'z', 14.1, 16.1, 5.6, 9.8, -1); station('장난감역', '#7a62a0', 'x', -14.5, -8, 17.3, 19.3, 1);
   const spawns = [[23, -17.5], [-17, 1], [23.3, 23.5], [-9.5, 23.5], [1.2, -19], [10.5, 23], [-12, -20], [22.3, 14.5]], spots = [[3, -1], [-9, -2], [-3, 11], [10, 8], [10, -12.5], [1.2, -14.5], [8, -20.8], [-6, -14], [-16, 2.8], [-16.2, 9.5], [22.5, -6], [11.5, 17.5], [-5.5, 18], [21, -19]];
   for (const [x, z] of [...spawns, ...spots]) if (solids.some(s => s.y0 < 1.8 && s.y1 > 0.05 && x > s.x0 - 0.4 && x < s.x1 + 0.4 && z > s.z0 - 0.4 && z < s.z1 + 0.4)) console.warn(`[장난감 방] 서는 자리가 막힘: ${x}, ${z}`);
