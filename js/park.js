@@ -155,11 +155,11 @@ function ferris() {
       box(M.wood, 0, -2.21, 0, 2, 0.12, 1.9); for (const s of [-1, 1]) { put(rbox(2, 0.42, 0.07, 0.03), m, 0, -1.94, s * 0.91); box(M.gold, 0, -1.72, s * 0.91, 2.04, 0.05, 0.09); put(new THREE.CircleGeometry(0.14, 20), M.gold, 0, -1.94, s * 0.95, false, s > 0 ? 0 : PI); for (const t of [-1, 1]) bar(M.white, [s * 0.95, -2.15, t * 0.9], [s * 0.95, -0.25, t * 0.9], 0.03); }
       put(rbox(2.16, 0.1, 2.04, 0.04), M.white, 0, -0.24, 0); cone(m, 1.45, 0.5, 0, 0.06, 0, 1, 4, PI / 4); ball(M.gold, 0.1, 0, 0.36, 0);
     })); S(px - 1, px + 1, py - 2.27, py - 2.15, z - 0.95, z + 0.95); for (const s of [-1, 1]) S(px - 1, px + 1, py - 2.15, py - 1.72, z + s * 0.91 - 0.04, z + s * 0.91 + 0.04); S(px - 1.05, px + 1.05, py - 0.3, py + 0.2, z - 1, z + 1);
-    const boxes = solids.slice(from); boxes.forEach(s => { s.move = move; }); Object.assign(pods[i].userData, { a, move, boxes });
+    const boxes = solids.slice(from); boxes.forEach(s => Object.assign(s, { move, body: boxes, key: i + 1, at: pods[i].position })); Object.assign(pods[i].userData, { a, move, boxes });
   }
   rails('x', -23, -19.6, -16.3); rails('x', -16.4, -13, -16.3); sign('대관람차', '#5b4c94', 2.4, 0.6, -21.3, 1.75, -16.3, 0); return { wheel, pods };
 }
-export const SHIP = { x: 19, y: 9, z: -18.5 };
+export const SHIP = { x: 19, y: 9, z: -18.5, arc: 0.85, lap: 6 };
 function viking() {
   const { x, y, z } = SHIP; zone('바이킹이 흔들리는 곳', x - 7.1, x + 7.1, z - 2.9, z + 2.9); for (const t of [-1, 1]) for (const s of [-1, 1]) { leg(M.cTeal, [x + s * 4.4, 0, z + t * 2.5], [x, y, z + t * 2.1], 0.2); C(M.stone, x + s * 4.4, z + t * 2.5, 0.7, 0.7, 0.25); }
   for (const t of [-1, 1]) bar(M.white, [x - 1.5, y - 3.1, z + t * 2.24], [x + 1.5, y - 3.1, z + t * 2.24], 0.08); bar(M.gold, [x, y, z - 2.4], [x, y, z + 2.4], 0.24); for (const t of [-1, 1]) ball(M.gold, 0.34, x, y, z + t * 2.45);
@@ -174,7 +174,12 @@ function viking() {
     /* 양끝의 새 머리 장식 */
     for (const e of [-1, 1]) { bar(M.cTeal, [e * 4, -5.6, 0], [e * 4.35, -4.7, 0], 0.22, 0.15); ball(M.cTeal, 0.27, e * 4.4, -4.5, 0); put(new THREE.ConeGeometry(0.12, 0.4, 12), M.gold, e * 4.75, -4.52, 0, true, 0, 0, -e * Q); for (const t of [-1, 1]) ball(M.white, 0.06, e * 4.5, -4.4, t * 0.21); for (let i = 0; i < 3; i++) put(new THREE.ConeGeometry(0.06, 0.28, 8), M.gold, e * (4.3 - i * 0.1), -4.14 - i * 0.1, 0); }
   });
-  S(x - 1.9, x + 1.9, 0.9, 2, z - 1.05, z + 1.05); for (const e of [-1, 1]) { const q = (a, b, lo, hi) => S(x + Math.min(e * a, e * b), x + Math.max(e * a, e * b), lo, hi, z - 1.05, z + 1.05); q(1.9, 3, 1.1, 2.4); q(3, 4.3, 2, 3.5); } for (const bx of [-1.4, 0, 1.4]) S(x + bx - 0.18, x + bx + 0.18, 2, 2.4, z - 0.85, z + 0.85);
+  /* 배를 잘게 나눈 상자들. 흔들릴 때마다 자리를 다시 잡는다 */
+  const hull = []; for (let i = 0; i < 19; i++) {
+    const lx = (i - 9) * 0.442, a = Math.abs(lx), u = Math.max(0, (a - 1.8) / 2), w = Math.max(0, (a - 1.6) / 2.7); S(x, x, 1, 1, z - 1.05, z + 1.05);
+    hull.push(Object.assign(solids[solids.length - 1], { move: new V3(), at: new V3(x, y, z), key: 100 + i, body: hull, lx, top: Math.min(-5.45, -7 + 1.4 * u * u + (i === 6 || i === 9 || i === 12 ? 0.34 : 0)), low: -8.1 + 2.6 * w * w }));
+  }
+  hull.fling = true; g.userData.hull = hull;
   zone('바이킹 승강장', 15.24, 22.76, -15.2, -13.9); B(M.wood, 16.5, 21.5, 0, 1.2, -15.2, -13.9); box(M.gold, 19, 1.17, -13.88, 5, 0.06, 0.04); steps(M.stone, 'x', 1, 15.24, -15.2, -13.9, 3); steps(M.stone, 'x', -1, 22.76, -15.2, -13.9, 3); rails('x', 13, 25, -23.2); sign('바이킹', '#2f7f79', 2.2, 0.62, 19, 0.62, -13.88, 0); return g;
 }
 function teacups() {
@@ -214,12 +219,55 @@ function haunted() {
   steps(M.stone, 'z', -1, z1, x1, 26, 14); B(M.stone, x1, 26, 0, 4.2, 17.2, 18.62);
   /* 가짜 창문과 비뚤어진 널빤지 */
   for (const [x, z, ry] of [[14.4, z0, PI], [22.4, z0, PI], [x0, 16, -Q], [x0, 20.2, -Q], [14.6, z1, 0], [20.4, z1, 0], [22.8, z1, 0]]) { art(M.win, 0.95, 1.2, x, 1.95, z, ry, 0.016); place(x, 1.95, z, ry, () => { for (const s of [-1, 1]) { box(M.dark, s * 0.52, 0, 0.04, 0.1, 1.36, 0.1); box(M.dark, 0, s * 0.64, 0.04, 1.14, 0.1, 0.1); } box(M.wood, 0, rand(-0.25, 0.2), 0.09, 1.3, 0.15, 0.04, true, 0, 0, rand(-0.35, 0.35)); }); }
-  for (const s of [-1, 1]) { box(M.gold, 18.4 + s * 1.46, 1.5, z0 - 0.04, 0.14, 3, 0.14); box(M.wood, 18.4 + s * 1.95, 1.5, z0 - 0.07, 0.95, 2.9, 0.08); }
+  for (const s of [-1, 1]) box(M.gold, 18.4 + s * 1.46, 1.5, z0 - 0.04, 0.14, 3, 0.14);
+  /* 양옆 벽 속으로 열리는 문 */
+  const doors = [-1, 1].map(s => {
+    const home = 18.4 + s * 0.7, g = ride(home, 0, z0 + 0.15, () => {
+      box(M.plum, 0, 1.49, 0, 1.4, 2.94, 0.14); for (const t of [-1, 1]) { for (const y of [0.12, 1.3, 2.86]) box(M.gold, 0, y, t * 0.08, 1.36, 0.1, 0.04); put(new THREE.PlaneGeometry(0.62, 0.8), M.win, 0, 2.05, t * 0.075, false, t > 0 ? 0 : PI); ball(M.gold, 0.04, -s * 0.56, 1.05, t * 0.09); }
+    }); S(home - 0.7, home + 0.7, 0.02, 2.96, z0 + 0.08, z0 + 0.22); const b = solids[solids.length - 1]; Object.assign(b, { move: new V3(), body: [b] }); g.userData = { home, dir: s, b }; return g;
+  });
   row(M.plum, false, 14.8, 20.5, 15.5, H); row(M.plum, true, 15.65, 18.6, 20.35, H); row(M.plum, false, 18.2, 24.2, 21, H);
   C(M.wood, 13.2, 20.3, 0.8, 1.9, 0.75); C(M.wood, 19.8, 23.2, 1.6, 0.8, 0.75); C(M.dark, 22.8, 21, 1.4, 1.4, 1.3); C(M.wood, 17, 18.3, 0.9, 0.9, 0.9); C(M.stone, 23.6, 18.9, 0.8, 1.2, 1.1); for (const [x, z, c] of [[17.6, 17.4, 0xa07cff], [22.8, 20.2, 0x6fe0b8], [14, 21.4, 0xa07cff]]) { ball(M.lit, 0.11, x, 3.35, z); bar(M.dark, [x, 3.4, z], [x, H, z], 0.015); lamp(x, 3.1, z, c, 14, 9); }
   C(M.stone, 18.2, 19.4, 1.8, 1.3, 1, 4.2); C(M.dark, 15, 22.3, 1.3, 1.3, 1.2, 4.2);
+  doors.haunt = spooky(); return doors;
 }
+/* 귀신의 집 꾸미기: 깨진 거울 · 융단 · 샹들리에 · 거미줄 · 촛불 · 호박등. 돌려주는 함수가 샹들리에를 흔든다 */
+function spooky() {
+  M.web = mat({ map: sheet(256, 256, g => { g.strokeStyle = 'rgba(235,230,245,.75)'; g.lineWidth = 2; for (let i = 0; i <= 6; i++) { const a = i / 6 * Q; g.beginPath(); g.moveTo(0, 0); g.lineTo(Math.cos(a) * 250, Math.sin(a) * 250); g.stroke(); } for (let r = 40; r < 245; r += 34) { g.beginPath(); for (let i = 0; i <= 6; i++) { const a = i / 6 * Q; if (!i) g.moveTo(r, 0); else { const m = a - Q / 12; g.quadraticCurveTo(Math.cos(m) * r * 0.86, Math.sin(m) * r * 0.86, Math.cos(a) * r, Math.sin(a) * r); } } g.stroke(); } }, true), transparent: true, depthWrite: false, side: THREE.DoubleSide });
+  M.carpet = mat({ map: sheet(256, 740, (g, w, h) => { g.fillStyle = '#5c2340'; g.fillRect(0, 0, w, h); g.strokeStyle = '#d0a858'; g.lineWidth = 8; g.strokeRect(14, 14, w - 28, h - 28); g.lineWidth = 3; g.strokeRect(28, 28, w - 56, h - 56); for (let y = 90; y < h - 40; y += 112) { g.fillStyle = '#7d3557'; g.beginPath(); g.moveTo(w / 2, y - 42); g.lineTo(w / 2 + 52, y); g.lineTo(w / 2, y + 42); g.lineTo(w / 2 - 52, y); g.fill(); dot(g, w / 2, y, 12, '#d0a858'); } speck(g, w, h, 2500, 0.09); }) });
+  put(new THREE.PlaneGeometry(1.8, 5.2), M.carpet, 18.4, 0.012, 17.45, false, 0, -Q);
 
+  /* 금 간 유리: 깨진 점에서 뻗는 금과 빠진 조각. 0 네모 · 1 둥근 것 */
+  const glass = [0, 1].map(k => mat({ roughness: 0.22, metalness: 0.3, map: sheet(256, 384, (g, w, h) => {
+    const a = g.createLinearGradient(0, 0, w, h); a.addColorStop(0, '#7f96aa'); a.addColorStop(0.45, '#dbe7ee'); a.addColorStop(1, '#6d7f97'); g.fillStyle = a; g.fillRect(0, 0, w, h);
+    g.fillStyle = 'rgba(255,255,255,.22)'; g.beginPath(); g.moveTo(20, h); g.lineTo(150, 0); g.lineTo(205, 0); g.lineTo(75, h); g.fill();
+    const cx = [158, 100][k], cy = [130, 232][k], n = 13, A = [], P = []; for (let i = 0; i < n; i++) { A.push(i / n * 2 * PI + rand(-0.16, 0.16)); P.push([0, rand(34, 72), rand(105, 165), 520]); }
+    const at = (i, r) => [cx + Math.cos(A[i % n]) * P[i % n][r], cy + Math.sin(A[i % n]) * P[i % n][r]];
+    for (let i = 0; i < n; i++) for (let r = 0; r < 3; r++) {
+      const gone = r === 0 ? i % 4 === 0 : r === 1 && i % 6 === 1; g.beginPath(); [at(i, r), at(i, r + 1), at(i + 1, r + 1), at(i + 1, r)].forEach((p, j) => j ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])); g.closePath();
+      g.fillStyle = gone ? '#1d1828' : (i + r) % 2 ? `rgba(255,255,255,${rand(0, 0.2)})` : `rgba(30,30,60,${rand(0, 0.2)})`; g.fill(); g.lineJoin = 'round'; g.strokeStyle = 'rgba(25,22,40,.85)'; g.lineWidth = 3; g.stroke(); g.strokeStyle = 'rgba(255,255,255,.55)'; g.lineWidth = 1; g.stroke();
+    }
+  }) }));
+  for (const [k, x, z, ry] of [[0, 15.65, 16.6, Q], [1, 20.85, 19.4, -Q], [0, 21.15, 20.2, Q], [1, 17.1, 20.5, 0]]) place(x, 1.8, z, ry, () => {
+    if (k) { put(new THREE.CircleGeometry(0.5, 48).scale(0.95, 1.5, 1), glass[1], 0, 0, 0.03, false); put(new THREE.TorusGeometry(0.5, 0.05, 10, 56).scale(1, 1.56, 1), M.gold, 0, 0, 0.035); ball(M.gold, 0.08, 0, 0.83, 0.05); }
+    else { put(new THREE.PlaneGeometry(0.9, 1.4), glass[0], 0, 0, 0.03, false); for (const s of [-1, 1]) { put(rbox(0.1, 1.58, 0.07, 0.03), M.gold, s * 0.48, 0, 0.035); put(rbox(1.06, 0.1, 0.07, 0.03), M.gold, 0, s * 0.74, 0.035); for (const t of [-1, 1]) ball(M.gold, 0.06, s * 0.48, t * 0.74, 0.06); } }
+    /* 바닥에 떨어진 조각 */
+    for (let i = 0; i < 5; i++) put(new THREE.CircleGeometry(rand(0.04, 0.09), 3), M.mirror, rand(-0.45, 0.45), -1.786, rand(0.12, 0.5), false, 0, -Q, rand(0, 6));
+  });
+
+  /* 구석의 거미줄 */
+  for (const [x, z, ry, f] of [[16.3, 14.8, 0, 1], [15.65, 19.55, Q, 1], [12.5, 23.55, Q, 1], [13.15, 24.2, PI, -1], [20.2, 24.2, PI, 1], [23.65, 24.2, PI, 1], [24.3, 23.55, -Q, -1]]) put(scaleUV(new THREE.PlaneGeometry(1.3, 1.3), () => [f, 1]), M.web, x + Math.sin(ry) * 0.02, 3.24, z + Math.cos(ry) * 0.02, false, ry);
+
+  /* 촛불과 호박등: 상자 위에 올린다 */
+  const candle = (x, y, z, h) => { tube(M.cream, 0.05, 0.06, 0.02, x, y + 0.01, z, 1, 1, 12); tube(M.cream, 0.032, 0.038, h, x, y + h / 2, z, 1, 1, 10); ball(M.lit, 0.032, x, y + h + 0.035, z); };
+  for (const [x, y, z, h] of [[13.05, 0.75, 19.8, 0.2], [13.28, 0.75, 19.68, 0.12], [19.4, 0.75, 23.3, 0.17], [19.62, 0.75, 23.12, 0.1], [23.5, 1.1, 18.5, 0.24], [23.72, 1.1, 18.62, 0.14], [23.45, 1.1, 19.3, 0.17]]) candle(x, y, z, h);
+  const pumpkin = (x, y, z, ry) => place(x, y, z, ry, () => { for (let i = 0; i < 7; i++) { const a = i / 7 * 2 * PI; put(new THREE.SphereGeometry(0.15, 14, 10).scale(1, 1.15, 1), M.cViolet, Math.cos(a) * 0.12, 0.17, Math.sin(a) * 0.12); } bar(M.bark, [0, 0.3, 0], [0.03, 0.43, 0], 0.03, 0.02); for (const s of [-1, 1]) put(new THREE.CircleGeometry(0.045, 3), M.lit, s * 0.08, 0.22, 0.275, false, 0, 0, Q); put(new THREE.PlaneGeometry(0.17, 0.035), M.lit, 0, 0.11, 0.275, false); });
+  pumpkin(17, 0.9, 18.3, 2.6); pumpkin(22.6, 1.3, 20.8, -2.4); pumpkin(23.1, 1.3, 21.3, -1.2);
+
+  /* 샹들리에 */
+  const lamp3 = ride(18.4, 3.88, 17.6, () => { bar(M.gold, [0, 0, 0], [0, -0.72, 0], 0.02); ring(M.gold, 0.5, 0.028, 0, -0.75, 0); for (let i = 0; i < 6; i++) { const a = i / 3 * PI, x = Math.cos(a) * 0.5, z = Math.sin(a) * 0.5; bar(M.gold, [0, -0.5, 0], [x, -0.75, z], 0.015); candle(x, -0.74, z, 0.13); } ball(M.gold, 0.08, 0, -0.76, 0); });
+  return t => { lamp3.rotation.z = Math.sin(t * 1.3) * 0.06; lamp3.rotation.x = Math.sin(t * 0.9) * 0.04; };
+}
 /* ── 건물과 소품 ── */
 function rails(ax, a, b, at) {
   const L = ax === 'x' ? [a, b, at - 0.05, at + 0.05] : [at - 0.05, at + 0.05, a, b], n = Math.max(1, Math.round((b - a) / 1.7)); zone('울타리', ...L); S(L[0], L[1], 0, 1.05, L[2], L[3]);
@@ -258,7 +306,7 @@ function layout() {
   for (const a of [[-31, 31, -31, -30], [-31, 31, 30, 31], [-31, -30, -30, 30], [30, 31, -30, 30]]) { B(M.teal, a[0], a[1], 0, 4.7, a[2], a[3]); box(M.white, (a[0] + a[1]) / 2, 4.78, (a[2] + a[3]) / 2, a[1] - a[0] + 0.2, 0.2, a[3] - a[2] + 0.2); S(a[0], a[1], 4.7, 5, a[2], a[3]); }
   for (let i = -5; i <= 5; i++) for (const [x, z, ry] of [[i * 5.4, -30, 0], [i * 5.4, 30, PI], [-30, i * 5.4, Q], [30, i * 5.4, -Q]]) place(x, 0, z, ry, () => { box(M.cream, 0, 2.35, 0.05, 0.36, 4.7, 0.16); ball(M.gold, 0.13, 0, 4.4, 0.16); });
   [['노을 테마파크', '#7563b4'], ['물감 축제', '#2f7f79'], ['아틀란티스호', '#8b4562'], ['하늘 관람차', '#414b80']].forEach(([t, c], i) => { for (const [x, z, ry] of [[-30, -19.5 + i * 10.8, Q], [30, -13.5 + i * 10.8, -Q]]) sign(t, c, 3, 1.5, x + Math.sin(ry) * 0.08, 2.5, z, ry, false); });
-  carousel(); const wheel = ferris(), ship = viking(), cups = teacups(); slide(); bumper(); haunted();
+  carousel(); const wheel = ferris(), ship = viking(), cups = teacups(); slide(); bumper(); const doors = haunted();
   /* 구름다리: 회전목마 북쪽을 가로지르는 2층 길 */
   zone('구름다리', -15.2, 15.2, -12, -9.6); B(M.wood, -11, 11, 3, 3.3, -12, -9.6); steps(M.stone, 'x', 1, -15.2, -11.9, -9.7, 10); steps(M.stone, 'x', -1, 15.2, -11.9, -9.7, 10);
   for (const z of [-11.95, -9.65]) { B(M.teal, -11, 11, 3.3, 3.85, z - 0.05, z + 0.05); B(M.gold, -11, 11, 4.2, 4.28, z - 0.05, z + 0.05); for (let i = 0; i <= 12; i++) box(M.white, -11 + i * 22 / 12, 3.78, z, 0.1, 0.96, 0.12); } for (const x of [-10.6, -3.6, 3.6, 10.6]) for (const z of [-11.7, -9.9]) { C(M.white, x, z, 0.3, 0.3, 3); box(M.gold, x, 2.92, z, 0.46, 0.14, 0.46); } sign('푹신 구름다리', '#5b4c94', 3.4, 0.6, 0, 3.2, -9.54, 0);
@@ -280,7 +328,7 @@ function layout() {
   for (const a of [[-6.2, 9.3, 3, 0.8], [7.6, -8.2, 3, 0.8], [9.3, 6, 0.8, 3], [-10, -6, 0.8, 3], [26, 10, 5, 0.8], [-10.5, -15.2, 0.8, 4], [-14, 25.6, 0.8, 3]]) hedge(...a); [[5.6, 10.5, M.sV], [-12.1, 8, M.sT], [13, -7, M.sN], [-8, -15, M.sP], [13.5, 10.5, M.sT], [-9.5, 16.5, M.sV], [9.5, 19.5, M.sN]].forEach(p => parasol(...p)); [[4.6, 12.7, M.cPlum, M.sP], [-22.7, 16.5, M.cTeal, M.sT], [-17.3, 16.5, M.cViolet, M.sV], [13.8, 6.9, M.cNavy, M.sN]].forEach(c => cart(...c));
   [[-8, -26.8], [9.5, -26.5], [-25.5, -27], [12.6, 27.8], [8, 14], [-11.8, 28.4]].forEach((t, i) => tree(...t, i % 2 ? -1 : 1)); [[-3.4, 20.8], [3.4, 20.8], [-12.9, 0.6], [13.4, -2.5], [-6.2, -18.6], [6.6, -13.6], [-24, -10], [11, 12.8], [-12.4, -14]].forEach(p => post(...p)); [[-27, -14, 1.2, 1], [-25.7, -14, 1.2, 2], [27.6, -10, 1.2, 2], [22, 27.6, 1.2, 1], [23.3, 27.6, 1.2, 2], [12, -28.6, 1.3, 1], [-28.8, 23.8, 1.1, 2], [28.4, 14.2, 1.2, 1], [-6.6, -21.8, 1.2, 1]].forEach(c => crate(...c));
   for (const [x, z] of [[9, 9], [-9, 9], [9, -9], [-9, -9]]) { pole(x, z); string([0, 7.5, -2], [x, 5.4, z], 0.6); } pole(-28.6, 16.5); pole(-11.4, 16.5); string([-28.6, 5.3, 16.5], [-11.4, 5.3, 16.5], 0.7); string([-9, 5.4, 9], [-11.4, 5.3, 16.5], 0.4); for (const z of [22.8, 25.6, 28.2]) string([-5.2, 4.9, z], [5.2, 4.9, z], 0.35); string([9, 5.4, 9], [13.7, 6.8, 16], 0.4);
-  lamp(-20, 3.6, 16.5, 0xffc27a, 30, 14); lamp(0, 4, 24, 0xffc27a, 24, 13); return { ...wheel, ship, cups };
+  lamp(-20, 3.6, 16.5, 0xffc27a, 30, 14); lamp(0, 4, 24, 0xffc27a, 24, 13); return { ...wheel, ship, cups, doors };
 }
 /* 롤러코스터: 담 바깥을 도는 둥근 사각형 길. 모서리에서도 담과 4m 넘게 떨어진다 */
 function coaster() {
@@ -319,9 +367,22 @@ function turn({ wheel, pods }, t) {
     for (const s of boxes) { s.x0 += move.x; s.x1 += move.x; s.y0 += move.y; s.y1 += move.y; }
   }
 }
+/* 바이킹 흔들기 */
+function swing(g, t) {
+  const { x, y, arc, lap } = SHIP, th = arc * Math.sin(t * 2 * PI / lap), c = Math.cos(th), n = Math.sin(th); g.rotation.z = th;
+  for (const s of g.userData.hull) {
+    const tx = x + s.lx * c - s.top * n, bx = x + s.lx * c - s.low * n, ty = y + s.lx * n + s.top * c, by = y + s.lx * n + s.low * c;
+    s.move.set(tx - s.at.x, ty - s.at.y, 0); s.at.x = tx; s.at.y = ty; s.x0 = Math.min(tx, bx) - 0.23; s.x1 = Math.max(tx, bx) + 0.23; s.y0 = by; s.y1 = ty;
+  }
+}
+/* 귀신의 집 문: 2초 닫힘 · 1초 열리기 · 5초 열림 · 1초 닫히기 */
+function creak(doors, t) {
+  const u = t % 9, k = u < 2 ? 0 : u < 3 ? u - 2 : u < 8 ? 1 : 9 - u, e = k * k * (3 - 2 * k);
+  for (const g of doors) { const { home, dir, b } = g.userData, x = home + dir * 1.36 * e; b.move.set(x - g.position.x, 0, 0); g.position.x = x; b.x0 = x - 0.7; b.x1 = x + 0.7; }
+}
 export function buildPark(r) {
   root = r; solids = []; buckets = new Map(); frame = null; bulbs = []; zones = []; materials(); M.chute = mat({ color: 0xdcb25a, roughness: 0.3, side: THREE.DoubleSide });
-  const rides = layout(), coast = coaster(), tick = t => { coast(t); turn(rides, t); };
+  const rides = layout(), coast = coaster(), tick = t => { coast(t); turn(rides, t); swing(rides.ship, t); creak(rides.doors, t); rides.doors.haunt(t); };
   /* 담 너머 건물들 (롤러코스터보다 바깥) */
   const win = sheet(256, 256, (g, w, h) => { g.fillStyle = '#fff'; g.fillRect(0, 0, w, h); for (let i = 0; i < 16; i++) { g.fillStyle = Math.random() < 0.45 ? '#ffd890' : '#5c5474'; g.fillRect(i % 4 * 64 + 17, (i >> 2) * 64 + 14, 30, 36); } }, true), far = [0xa98cae, 0xc79a9c, 0x9088b4].map(c => mat({ map: win, color: c }, 10));
   for (let i = 0; i < 52; i++) { const u = -57 + (i >> 2) * 9.5, d = rand(50, 57), h = rand(8, 24), s = i % 4; box(far[i % 3], s === 0 ? u : s === 1 ? d : s === 2 ? -u : -d, h / 2, s === 0 ? d : s === 1 ? -u : s === 2 ? -d : u, rand(7, 10.5), h, rand(7, 10.5), false); }

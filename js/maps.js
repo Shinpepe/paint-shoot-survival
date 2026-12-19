@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { SOLIDS, SPAWNS } from './solids.js';
-import { MAP_LIST } from './net.js';
+import { MAP_LIST, anchors } from './net.js';
 import { buildCity } from './city.js';
 import { buildSlum } from './slum.js';
 import { glowPaint, clearPaint } from './paint.js';
@@ -22,6 +22,7 @@ export function setMap(kind, round) {
     const m = made[kind] || make(kind), { background, environment, environmentIntensity, fog } = m.root;
     for (const k in made) made[k].root.visible = k === kind;
     swap(SOLIDS, m.solids); swap(SPAWNS, m.spawns); swap(SPOTS, m.spots); Object.assign(scene, { background, environment, environmentIntensity, fog });
+    anchors.clear(); for (const s of m.solids) if (s.key) anchors.set(s.key, s);
     world.kind = kind; world.night = MAP_LIST[kind].night; glowPaint(world.night); clearPaint(); moveTargets();
   }
   mixMap(round); return changed;

@@ -3,7 +3,7 @@ import { makeActor, poseActor, dropActor } from './actor.js';
 import { playAt } from './sound.js';
 import { STRIDE, me } from './player.js';
 import { world } from './maps.js';
-import { SOLIDS } from './solids.js';
+
 /* 다른 사람들: 받은 몸을 캐릭터로 그리고, 내 탄에 맞으면 방장에게 알린다 */
 const crew = new Map(); let scene, onHit = () => {};
 export function buildCrew(s, hit) { scene = s; onHit = hit; }
@@ -12,8 +12,6 @@ export function updateCrew(dt) {
   for (const p of N.ps) {
     if (p.id === N.self) continue; const S = sample(p.id); let c = crew.get(p.id);
     if (!S) { if (c) { c.on = false; c.A.root.visible = false; } continue; }
-    /* 움직이는 발판 위에 있으면 내 화면의 발판에 발을 맞춘다 */
-    if (S.ground) { const f = SOLIDS.find(s => s.move && S.x > s.x0 - 0.3 && S.x < s.x1 + 0.3 && S.z > s.z0 && S.z < s.z1 && Math.abs(s.y1 - S.y) < 0.35); if (f) { S.y = f.y1; S.mx = f.move.x; S.mz = f.move.z; } }
     let was = null; if (c && c.kind !== N.gun) { was = c; dropActor(c.A); crew.delete(p.id); c = null; }
     if (!c) {
       c = { id: p.id, kind: N.gun, A: makeActor(colorOf(p.id), p.name, N.gun), box: {}, on: true, down: was ? was.down : 0, safe: was ? was.safe : 0, wait: 0, walked: 0, fly: 0 }; scene.add(c.A.root); crew.set(p.id, c);
