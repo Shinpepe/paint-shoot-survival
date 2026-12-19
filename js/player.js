@@ -125,6 +125,8 @@ export function updatePlayer(dt, keys, camera, aiming) {
   const x0 = p.x, z0 = p.z, was = me.ground, n = Math.max(1, Math.ceil(dt / 0.01));
   for (let i = 0; i < n; i++) step(dt / n, mx * c + mz * s, -mx * s + mz * c, sp);
   if (me.ship) { me.u = me.ship.seek(p.x); me.hop = p.y - me.ship.where(me.u).y; }
+  /* 통통 쿠션: 밟으면 튀어 오른다 */
+  if (me.ground && me.on && me.on.bounce) { me.vel.y = me.on.bounce; me.ground = false; me.air = 1; if (me.on.boing) me.on.boing(); me.on = null; play('run', 1.3); }
   if (!was && me.ground && me.air > 0.25) play('run', 1);
   if (me.ground) { me.walked += Math.hypot(p.x - x0, p.z - z0); if (me.walked > (me.running ? STRIDE.run : STRIDE.walk)) { me.walked = 0; play(me.running ? 'run' : 'step', me.crouched ? 0.15 : me.running ? 0.8 : 0.4); } }
   const calm = Math.exp(-dt * 14); me.eye += (me.h - 0.15 - me.eye) * Math.min(1, dt * 14); me.lift *= calm; me.slip.x *= calm; me.slip.z *= calm;

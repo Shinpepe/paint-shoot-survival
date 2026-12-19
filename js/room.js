@@ -44,6 +44,7 @@ const LAND = [
 ];
 function pictures() {
   M.slip = mat({ color: 0x6f9fc0, roughness: 1, side: THREE.DoubleSide });
+  M.tape = mat({ color: 0xead7ac }, 1); M.box = [0xc9a276, 0xb98d60, 0xd4b189].map(c => mat({ map: M.card.map, color: c }, 4)); M.puff1 = mat({ color: 0xf07f5f, roughness: 1 }); M.puff2 = mat({ color: 0x6cae8a, roughness: 1 });
   M.earth = mat({ roughness: 0.35, map: sheet(2048, 1024, (g, w, h) => {
     const X = v => (v + 180) / 360 * w, Y = v => (90 - v) / 180 * h, a = g.createLinearGradient(0, 0, 0, h); a.addColorStop(0, '#8cc4da'); a.addColorStop(0.5, '#3f8dbb'); a.addColorStop(1, '#8cc4da'); g.fillStyle = a; g.fillRect(0, 0, w, h);
     const P = new Path2D(); for (const L of LAND) { const q = L.map(([x, y]) => [X(x), Y(y)]), n = q.length, mid = i => [(q[i % n][0] + q[(i + 1) % n][0]) / 2, (q[i % n][1] + q[(i + 1) % n][1]) / 2]; P.moveTo(...mid(n - 1)); for (let i = 0; i < n; i++) P.quadraticCurveTo(...q[i], ...mid(i)); P.closePath(); }
@@ -108,7 +109,26 @@ function climb(ax, dir, s, lo, hi, n, y0 = 0) {
 /* 책장에 세워 둔 책들 */
 function spines(z0, z1, y, max) { S(21.7, 23.3, y, y + max - 0.3, z0, z1); let z = z0; while (z < z1 - 0.2) { const t = Math.min(rand(0.25, 0.5), z1 - z), h = rand(max - 0.7, max); box(cover(), 22.5, y + h / 2, z + t / 2, 1.6, h, t - 0.02); box(M.page, 22.55, y + h + 0.005, z + t / 2, 1.4, 0.02, t - 0.1, false); for (const v of [0.25, 0.72]) box(M.gold, 21.69, y + h * v, z + t / 2, 0.03, 0.12, t - 0.08, false); z += t; } }
 const globe = (m, r, x, y, z) => { put(new THREE.SphereGeometry(r, 32, 22), m, x, y + r, z); circ(x, z, r * 0.78, y, y + r * 1.86); };
-
+/* ── 짐상자 · 서랍 · 통통 쿠션 ── */
+function carton(x, z, w, d, h, y0 = 0, k = 0) {
+  if (!y0) zone('짐상자', x - w / 2, x + w / 2, z - d / 2, z + d / 2); const top = y0 + h; C(M.box[k], x, z, w, d, h, y0);
+  box(M.tape, x, top - 0.144, z, w + 0.02, 0.3, 0.28, false); box(M.dark, x, top, z, 0.024, 0.008, d, false);
+}
+/* 책상 서랍. 열린 것은 앞으로 2m 나오고 물건이 가득 차서 밟을 수 있다 */
+function drawer(z0, z1, a, b, open) {
+  const f = open ? 16.5 : 18.5, z = (z0 + z1) / 2; box(M.oak, f + 0.06, (a + b) / 2 + 0.015, z, 0.12, b - a - 0.03, z1 - z0); ball(M.gold, 0.15, f - 0.1, (a + b) / 2, z); if (!open) return;
+  S(f, 18.6, a, b, z0, z1); for (const e of [z0 + 0.09, z1 - 0.09]) box(M.white, 17.6, (a + b) / 2 + 0.02, e, 1.96, b - a - 0.06, 0.1); box(M.white, 17.6, a + 0.1, z, 1.96, 0.1, z1 - z0 - 0.28);
+  for (let i = 0; i < 4; i++) for (let j = 0; j < 3; j++) box(M.cov[(i + j * 2) % 7], 16.87 + i * 0.49, b - 0.63 + j * 0.25, z, 0.47, 0.24, z1 - z0 - 0.32);
+}
+/* 튀는 힘 15.6 = 약 6.7m 높이. 밟으면 납작해졌다가 출렁인다 */
+let puffs = [], now = 0;
+function cushion(m, x, z) {
+  zone('통통 쿠션', x - 1.4, x + 1.4, z - 1.4, z + 1.4); const from = solids.length; circ(x, z, 1.35, 0, 0.72);
+  const soft = new THREE.SphereGeometry(1, 40, 24), q = soft.attributes.position, f = (v, k) => Math.sign(v) * Math.abs(v) ** k; for (let i = 0; i < q.count; i++) q.setXYZ(i, f(q.getX(i), 0.5) * 1.4, f(q.getY(i), 0.65) * 0.38, f(q.getZ(i), 0.5) * 1.4); soft.computeVertexNormals();
+  const p = { at: -1e9, g: ride(x, 0, z, () => { put(soft, m, 0, 0.38, 0); ring(M.linen, 1.28, 0.06, 0, 0.38, 0); ball(M.linen, 0.16, 0, 0.74, 0); }) };
+  for (const s of solids.slice(from)) Object.assign(s, { bounce: 15.6, boing() { p.at = now; } }); puffs.push(p);
+}
+const sway = t => { now = t; for (const p of puffs) { const u = Math.max(0, t - p.at); p.g.scale.y = 1 - 0.5 * Math.exp(-5 * u) * Math.cos(22 * u); } };
 /* ── 가구 ── */
 function bed() {
   zone('침대', -24.5, -0.5, -24.5, -11.5); for (const x of [-24, -1]) for (const z of [-24, -12]) C(M.oak, x, z, 0.9, 0.9, 2.6);
@@ -117,7 +137,7 @@ function bed() {
   for (const z of [-21.2, -15]) { S(-23.2, -20, 5.4, 6.5, z - 2.5, z + 2.5); put(rbox(3.4, 1.15, 5.2, 0.5), M.pillow, -21.6, 5.95, z); }
   /* 이불 위의 쿠션들 */
   for (const [x, z, m] of [[-12.5, -20.5, M.tRed], [-5, -15.2, M.tYel], [-4.2, -22, M.tBlue]]) { S(x - 1.3, x + 1.3, 5.6, 6.9, z - 1.3, z + 1.3); put(rbox(2.8, 1.35, 2.8, 0.55), m, x, 6.26, z); ball(M.gold, 0.14, x, 6.95, z); }
-  climb('x', -1, -2, -11.45, -9.6, 18);
+  cushion(M.puff1, 1.15, -16.9); cushion(M.puff2, -17.3, -9.7);
   for (const [x, z, w, d, h] of [[-8, -20, 4, 3, 1.7], [-16.5, -16.5, 3.4, 2.6, 1.5], [-4, -22.8, 2.8, 2, 1.2]]) { C(M.card, x, z, w, d, h); box(M.white, x, h - 0.25, z, w + 0.1, 0.4, d + 0.1); }
   /* 협탁 */
   zone('협탁', -24.5, -19.5, -11.3, -6.9); B(M.white, -24.5, -19.5, 0, 5.2, -11.3, -6.9); B(M.oak, -24.6, -19.4, 5.2, 5.4, -11.35, -6.85); for (const y of [1.5, 3.8]) { box(M.oak, -19.46, y, -9.1, 0.1, 1.9, 3.7); ball(M.gold, 0.2, -19.3, y, -9.1); }
@@ -126,7 +146,7 @@ function bed() {
 }
 function desk() {
   zone('책상', 18.1, 24.8, -14, -0.4); B(M.oak, 18.1, 24.8, 7.5, 8, -14, -0.4); B(M.white, 18.6, 24.6, 0, 7.5, -13.8, -9.6); for (const x of [18.5, 24.4]) C(M.oak, x, -0.8, 0.6, 0.6, 7.5);
-  for (const y of [1.4, 3.8, 6.2]) { box(M.oak, 18.56, y, -11.7, 0.1, 2.1, 3.8); ball(M.gold, 0.2, 18.4, y, -11.7); }
+  for (const [a, b, o] of [[0.3, 1.9], [1.9, 3.5], [3.5, 5.05], [5.05, 6.05, true], [6.05, 7.4]]) drawer(-11.65, -9.68, a, b, o); for (const [a, b, o] of [[0.3, 1.9], [1.9, 3.5], [3.5, 4.75], [4.75, 6], [6, 7, true]]) drawer(-13.72, -11.75, a, b, o);
   /* 노트북 · 지구본 · 연필꽂이 · 컵 · 우유갑 · 휴지 상자 · 스탠드 */
   B(M.metal, 20.8, 23.3, 8, 8.15, -8.8, -5.2); B(M.metal, 23.15, 23.3, 8.15, 10.5, -8.8, -5.2); put(new THREE.PlaneGeometry(3.4, 2.1), M.screen, 23.13, 9.33, -7, false, -Q); box(M.black, 21.9, 8.16, -7, 1.3, 0.02, 3.1, false);
   earth(22.8, 8, -12.2);
@@ -134,14 +154,19 @@ function desk() {
   tube(M.linen, 0.5, 0.45, 1.1, 20.2, 8.55, -12.6); ring(M.linen, 0.3, 0.07, 20.2, 8.6, -12, 0, Q); circ(20.2, -12.6, 0.5, 8, 9.1); C(M.cov[1], 20, -3.4, 2.6, 1.3, 1.2, 8); put(rbox(1.2, 0.5, 0.4, 0.15), M.linen, 20, 9.35, -3.4); C(M.cov[5], 22, -1.6, 0.85, 0.85, 1.9, 8); box(M.white, 22, 10.1, -1.6, 0.8, 0.4, 0.1);
   bar(M.metal, [24.2, 8, -9.8], [24.2, 11, -9.8], 0.09); bar(M.metal, [24.2, 11, -9.8], [22.9, 11.8, -9.8], 0.08); cone(M.tYel, 0.8, 0.9, 22.8, 11.7, -9.8, 1); ball(M.lit, 0.3, 22.8, 11.25, -9.8); tube(M.metal, 0.6, 0.7, 0.16, 24.1, 8.08, -9.8); S(24.05, 24.35, 8, 11, -9.95, -9.65); lamp(22.6, 10.8, -9.6, 0xffd9a0, 18, 11);
   /* 의자: 다리 사이로 기차가 지나간다 */
-  zone('의자', 13.4, 18, -9.5, -4.9); B(M.oak, 13.4, 18, 4.7, 5.1, -9.5, -4.9); for (const x of [13.62, 17.78]) { for (const z of [-9.28, -5.12]) C(M.oak, x, z, 0.44, 0.44, 4.7); C(M.oak, x, -9.28, 0.44, 0.44, 5.6, 5.1); } for (const [a, b] of [[6.4, 7.3], [8.1, 9], [9.8, 10.7]]) B(M.oak, 13.84, 17.56, a, b, -9.45, -9.15);
-  climb('x', 1, 6.26, -7, -5.2, 17); climb('z', -1, -5.1, 16.35, 17.95, 9, 5.1);
+  zone('의자', 13.4, 18, -9.5, -4.9); B(M.oak, 13.4, 18, 4.7, 5.1, -9.5, -4.9); for (const z of [-9.28, -5.12]) { for (const x of [13.62, 17.78]) C(M.oak, x, z, 0.44, 0.44, 4.7); C(M.oak, 13.62, z, 0.44, 0.44, 5.6, 5.1); } for (const [a, b] of [[6.4, 7.3], [8.1, 9], [9.8, 10.7]]) B(M.oak, 13.46, 13.76, a, b, -9.06, -5.34);
+  /* 짐상자: 빙 돌아 의자까지 뛰어오른다 */
+  carton(7.4, -4.2, 1.8, 1.6, 0.9); carton(7.9, -6.7, 1.9, 1.9, 1.8, 0, 1); carton(10.4, -7.4, 2.05, 2.05, 1.5); carton(10.4, -7.4, 1.95, 1.95, 1.2, 1.5, 2); carton(10.9, -4.9, 1.95, 1.95, 1.9, 0, 1); carton(10.9, -4.9, 1.85, 1.85, 1.6, 1.9, 2); carton(13.3, -3.4, 1.95, 1.95, 2.4); carton(13.3, -3.4, 1.85, 1.85, 1.9, 2.4, 1);
 }
 function shelf() {
-  const o = M.white; zone('책장', 21.5, 24.8, -0.1, 9.9); B(o, 21.5, 24.8, 0, 15, 9.6, 9.9); B(o, 21.5, 24.8, 0, 0.3, -0.1, 9.6); B(o, 21.5, 24.8, 0.3, 7.5, -0.1, 0.2); B(o, 21.5, 24.65, 3.9, 4.2, 0.2, 9.6); B(o, 21.5, 24.8, 7.5, 7.8, -0.1, 9.6); B(o, 21.5, 24.65, 11.1, 11.4, 3.2, 9.6); B(o, 21.5, 24.8, 15, 15.3, 3.2, 9.9);
+  const o = M.white; zone('책장', 21.5, 24.8, -0.1, 9.9); B(o, 21.5, 24.8, 0, 15, 9.6, 9.9); B(o, 21.5, 24.8, 0, 0.3, -0.1, 9.6); B(o, 21.5, 24.8, 0.3, 7.5, -0.1, 0.2); B(o, 21.5, 24.65, 3.9, 4.2, 0.2, 9.6); B(o, 21.5, 24.65, 11.1, 11.4, 3.2, 9.6); B(o, 21.5, 24.8, 15, 15.3, 3.2, 9.9);
+  /* 3층 바닥: 남쪽 뒤편에 2층에서 올라오는 구멍이 있다 */
+  B(o, 21.5, 24.8, 7.5, 7.8, -0.1, 7.8); B(o, 21.5, 23.35, 7.5, 7.8, 7.8, 9.6); B(M.oak, 24.65, 24.8, 7.5, 7.8, 7.8, 9.6);
   B(M.oak, 24.65, 24.8, 0.3, 7.5, 0.2, 9.6); B(M.oak, 24.65, 24.8, 7.8, 15, 3.2, 9.6); B(o, 21.5, 24.65, 11.4, 15, 3.2, 3.5); B(o, 24.45, 24.65, 7.8, 11.1, 3.2, 3.5); B(o, 21.5, 21.7, 7.8, 11.1, 3.2, 3.5);
   /* 책은 앞쪽에 꽂고 뒤로 1.3m 길을 비운다. 책 사이가 드나드는 문 */
-  spines(1.7, 4.4, 0.3, 2.9); spines(5.9, 9.5, 0.3, 2.8); spines(1.6, 5.9, 4.2, 2.8); spines(7.7, 9.5, 4.2, 2.9); spines(3.6, 7.2, 7.8, 2.8); spines(8.6, 9.5, 7.8, 2.8); spines(3.6, 9.5, 11.4, 2.9);
+  spines(1.7, 4.4, 0.3, 2.9); spines(5.9, 9.5, 0.3, 2.8); spines(1.6, 5.9, 4.2, 2.8); spines(7.7, 9.5, 4.2, 2.9); spines(3.6, 6.6, 7.8, 2.8); spines(3.6, 9.5, 11.4, 2.9);
+  /* 2층 책 뒤에 숨은 상자 계단 */
+  carton(24, 7.35, 1.2, 0.9, 0.8, 4.2, 1); carton(24, 8.25, 1.2, 0.9, 1.45, 4.2); carton(24, 9.15, 1.2, 0.88, 1.3, 4.2, 1); carton(24, 9.15, 1.14, 0.84, 1.22, 5.5, 2);
   climb('z', -1, 12.5, 19.85, 21.45, 14); C(M.green, 22.2, 0.9, 1.1, 1.1, 1.1, 7.8); globe(M.tYel, 0.9, 23.2, 15.3, 5); C(M.card, 23.2, 7.6, 2.2, 2.6, 1.6, 15.3);
 }
 
@@ -262,13 +287,13 @@ const floorTex = () => sheet(2560, 2560, (g, W) => {
 const airTex = () => { const t = sheet(512, 256, (g, w, h) => { const a = g.createLinearGradient(0, 0, 0, h); [[0, '#fffaf0'], [0.45, '#f1e0c6'], [0.55, '#d9b78e'], [1, '#a57f5c']].forEach(s => a.addColorStop(...s)); g.fillStyle = a; g.fillRect(0, 0, w, h); g.fillStyle = '#eaf6ff'; g.fillRect(w * 0.18, h * 0.2, w * 0.16, h * 0.22); }); t.mapping = THREE.EquirectangularReflectionMapping; return t; };
 
 export function buildRoom(r) {
-  begin(r, '장난감 방', ROOM.lamp); pick = 0; materials(); pictures(); shell(); bed(); desk(); shelf(); castle(); toybox(); dollhouse(); toys();
+  begin(r, '장난감 방', ROOM.lamp); pick = 0; puffs = []; materials(); pictures(); shell(); bed(); desk(); shelf(); castle(); toybox(); dollhouse(); toys();
   station('침대역', '#3f7396', 'x', -15, -7, -8.2, -6.2, -1); station('책상역', '#b9504a', 'z', 12.4, 14.4, -15.5, -10.2, -1); station('책장역', '#57875c', 'z', 14.1, 16.1, 5.6, 9.8, -1); station('장난감역', '#7a62a0', 'x', -14.5, -8, 17.3, 19.3, 1);
   const spawns = [[23, -17.5], [-17, 1], [23.3, 23.5], [-9.5, 23.5], [1.2, -19], [10.5, 23], [-12, -20], [22.3, 14.5]], spots = [[3, -1], [-9, -2], [-3, 11], [10, 8], [10, -12.5], [1.2, -14.5], [8, -20.8], [-6, -14], [-16, 2.8], [-16.2, 9.5], [22.5, -6], [11.5, 17.5], [-5.5, 18], [21, -19]];
   for (const [x, z] of [...spawns, ...spots]) if (solids.some(s => s.y0 < 1.8 && s.y1 > 0.05 && x > s.x0 - 0.4 && x < s.x1 + 0.4 && z > s.z0 - 0.4 && z < s.z1 + 0.4)) console.warn(`[장난감 방] 서는 자리가 막힘: ${x}, ${z}`);
   const road = track(); bake(); check();
   const floor = new THREE.Mesh(new THREE.PlaneGeometry(50, 50).rotateX(-Q), mat({ map: floorTex(), roughness: 0.6 })); floor.receiveShadow = true; root.add(floor);
-  const rides = train(road), tick = t => rides.run(t);
+  const rides = train(road), tick = t => { rides.run(t); sway(t); };
   root.background = root.environment = airTex(); root.environmentIntensity = ROOM.env; root.fog = new THREE.Fog(0xf3e4cc, 70, 220); root.add(new THREE.HemisphereLight(0xfff6e6, 0xb08a66, ROOM.sky));
   const sun = new THREE.DirectionalLight(0xfff0d0, ROOM.sun); sun.position.set(16, 48, -34); sun.castShadow = true; sun.shadow.mapSize.set(4096, 4096); sun.shadow.bias = -0.0005; sun.shadow.normalBias = 0.05; Object.assign(sun.shadow.camera, { left: -38, right: 38, top: 38, bottom: -38, far: 130 }); root.add(sun); tick(0);
   return { solids, rides, tick, spawns, spots };
