@@ -127,16 +127,26 @@ function horse(m, trim) {
   for (let i = 0; i < 6; i++) ball(trim, 0.055, 0, 0.24 + i * 0.08, 0.28 + i * 0.045); bar(trim, [0, 0.1, -0.46], [0, -0.1, -0.6], 0.05, 0.07); bar(trim, [0, -0.1, -0.6], [0, -0.36, -0.58], 0.07, 0.02);
   put(rbox(0.44, 0.2, 0.46, 0.05), trim, 0, 0.08, 0); put(rbox(0.3, 0.09, 0.36, 0.04), M.cPlum, 0, 0.23, 0); put(rbox(0.28, 0.16, 0.07, 0.03), M.cPlum, 0, 0.29, -0.18); ring(M.gold, 0.085, 0.012, 0, 0.5, 0.76, 0.5);
 }
+/* 회전목마. lap 한 바퀴 도는 초 · bob 말이 오르내리는 폭(m) */
+export const MERRY = { z: -2, lap: 22, bob: 0.18 };
 function carousel() {
-  const Z = -2; zone('회전목마', -5.7, 5.7, Z - 5.7, Z + 5.7); tube(M.wood, 5, 5.1, 0.3, 0, 0.15, Z, 6, 6, 64); ring(M.gold, 5.03, 0.05, 0, 0.27, Z); circ(0, Z, 5, 0, 0.3);
-  const g = ride(0, 0, Z, () => {
+  const Z = MERRY.z; zone('회전목마', -5.7, 5.7, Z - 5.7, Z + 5.7); tube(M.wood, 5, 5.1, 0.3, 0, 0.15, Z, 6, 6, 64); ring(M.gold, 5.03, 0.05, 0, 0.27, Z); circ(0, Z, 5, 0, 0.3);
+  const spot = i => ({ a: i * PI / 6, r: i % 2 ? 3.95 : 2.55 });
+  /* 기둥 · 지붕 · 봉 */
+  const top = ride(0, 0, Z, () => {
     tube(M.cream, 1, 1.05, 4.2, 0, 2.4, 0, 1, 1, 8); for (const y of [0.45, 2.75, 4.3]) tube(M.gold, 1.1, 1.1, 0.12, 0, y, 0, 1, 1, 8);
     for (let i = 0; i < 8; i++) { const a = (i + 0.5) * PI / 4; art(M.mirror, 0.56, 1.8, Math.sin(a) * 0.95, 1.62, Math.cos(a) * 0.95, a); art(i % 2 ? M.cTeal : M.cViolet, 0.6, 1.1, Math.sin(a) * 0.93, 3.5, Math.cos(a) * 0.93, a); }
     tube(M.wood, 5.5, 5.5, 0.06, 0, 4.5, 0, 6, 6, 48); tube(M.sV, 5.6, 5.6, 0.5, 0, 4.75, 0, 16, 1, 48, true); for (const y of [4.5, 5]) ring(M.gold, 5.6, 0.05, 0, y, 0); cone(M.sV, 5.85, 2.1, 0, 6.05, 0, 16, 48); ball(M.gold, 0.26, 0, 7.2, 0); cone(M.gold, 0.1, 0.5, 0, 7.6, 0, 1, 12);
-    for (let i = 0; i < 12; i++) { const a = i * PI / 6, r = i % 2 ? 3.95 : 2.55, x = Math.cos(a) * r, z = Math.sin(a) * r, y = 1.28 + (i % 3) * 0.14; bar(M.gold, [x, 0.3, z], [x, 4.5, z], 0.03); place(x, y, z, -a, () => horse([M.white, M.cTeal, M.cNavy, M.white][i % 4], i % 2 ? M.gold : M.cViolet)); }
+    for (let i = 0; i < 12; i++) { const { a, r } = spot(i); bar(M.gold, [Math.cos(a) * r, 0.3, Math.sin(a) * r], [Math.cos(a) * r, 4.5, Math.sin(a) * r], 0.03); }
   });
-  for (let i = 0; i < 12; i++) { const a = i * PI / 6, r = i % 2 ? 3.95 : 2.55, x = Math.cos(a) * r, z = Z + Math.sin(a) * r, y = 1.28 + (i % 3) * 0.14, p = 0.22 * Math.abs(Math.cos(a)) + 0.66 * Math.abs(Math.sin(a)), q = 0.22 * Math.abs(Math.sin(a)) + 0.66 * Math.abs(Math.cos(a)); S(x - p, x + p, y - 0.55, y + 0.6, z - q, z + q); }
-  S(-0.95, 0.95, 0.3, 4.5, Z - 0.95, Z + 0.95); circ(0, Z, 5.6, 4.45, 5); circ(0, Z, 4, 5, 5.8); circ(0, Z, 2, 5.8, 6.8); for (let i = 0; i < 40; i++) { const a = i / 40 * 2 * PI; bulb(Math.cos(a) * 5.68, 4.5, Z + Math.sin(a) * 5.68); } lamp(0, 3.6, Z, 0xffca85, 26, 13); return g;
+  /* 말은 네 마리씩 세 무리로 나누어 번갈아 오르내린다 */
+  const herds = [0, 1, 2].map(k => ride(0, 0, Z, () => { for (let i = k; i < 12; i += 3) { const { a, r } = spot(i); place(Math.cos(a) * r, 1.36, Math.sin(a) * r, -a, () => horse([M.white, M.cTeal, M.cNavy, M.white][i % 4], i % 2 ? M.gold : M.cViolet)); } }));
+  /* 말 한 마리를 앞 · 가운데 · 뒤 상자로 나눈다 */
+  const horses = []; for (let i = 0; i < 12; i++) {
+    const boxes = [-0.42, 0, 0.42].map((off, j) => { S(0, 0, 1, 1, Z, Z); return Object.assign(solids[solids.length - 1], { off, move: new V3(), at: new V3(0, 1, Z), key: 200 + i * 3 + j }); });
+    boxes.forEach(s => { s.body = boxes; }); horses.push({ ...spot(i), k: i % 3, boxes });
+  }
+  S(-0.95, 0.95, 0.3, 4.5, Z - 0.95, Z + 0.95); circ(0, Z, 5.6, 4.45, 5); circ(0, Z, 4, 5, 5.8); circ(0, Z, 2, 5.8, 6.8); for (let i = 0; i < 40; i++) { const a = i / 40 * 2 * PI; bulb(Math.cos(a) * 5.68, 4.5, Z + Math.sin(a) * 5.68); } lamp(0, 3.6, Z, 0xffca85, 26, 13); return { top, herds, horses };
 }
 export const WHEEL = { x: -18, y: 8.8, z: -20, r: 6.2, n: 8, lap: 40 };
 function ferris() {
@@ -179,17 +189,31 @@ function viking() {
     const lx = (i - 9) * 0.442, a = Math.abs(lx), u = Math.max(0, (a - 1.8) / 2), w = Math.max(0, (a - 1.6) / 2.7); S(x, x, 1, 1, z - 1.05, z + 1.05);
     hull.push(Object.assign(solids[solids.length - 1], { move: new V3(), at: new V3(x, y, z), key: 100 + i, body: hull, lx, top: Math.min(-5.45, -7 + 1.4 * u * u + (i === 6 || i === 9 || i === 12 ? 0.34 : 0)), low: -8.1 + 2.6 * w * w }));
   }
-  hull.fling = true; g.userData.hull = hull;
+  /* 갑판: where 배 위의 자리 u 가 지금 있는 곳 · seek 그 x 에 있는 자리 (양끝 2.7m 까지 걸을 수 있다) */
+  const base = u => -7 + 1.4 * Math.max(0, (Math.abs(u) - 1.8) / 2) ** 2, bench = u => [-1.4, 0, 1.4].some(b => Math.abs(u - b) < 0.2) ? 0.34 : 0;
+  Object.assign(hull, {
+    deck: true, z, half: 1.05, c: 1, n: 0,
+    where(u) { const h = base(u); return { x: x + u * hull.c - h * hull.n, y: y + u * hull.n + h * hull.c + bench(u) }; },
+    seek(px) { let lo = -2.7, hi = 2.7; for (let i = 0; i < 24; i++) { const m = (lo + hi) / 2; if (x + m * hull.c - base(m) * hull.n < px) lo = m; else hi = m; } return (lo + hi) / 2; },
+  }); g.userData.hull = hull;
   zone('바이킹 승강장', 15.24, 22.76, -15.2, -13.9); B(M.wood, 16.5, 21.5, 0, 1.2, -15.2, -13.9); box(M.gold, 19, 1.17, -13.88, 5, 0.06, 0.04); steps(M.stone, 'x', 1, 15.24, -15.2, -13.9, 3); steps(M.stone, 'x', -1, 22.76, -15.2, -13.9, 3); rails('x', 13, 25, -23.2); sign('바이킹', '#2f7f79', 2.2, 0.62, 19, 0.62, -13.88, 0); return g;
 }
+/* 찻잔. lap 한 바퀴 도는 초 */
+export const CUPS = { x: -19, z: -2.5, r: 3.2, lap: 16 };
 function teacups() {
-  const X = -19, Z = -2.5, paint = [M.sV, M.sT, M.sP]; zone('찻잔', X - 4.7, X + 4.7, Z - 4.7, Z + 4.7); tube(M.check, 4.6, 4.7, 0.25, X, 0.125, Z, 4, 4, 56); ring(M.gold, 4.62, 0.045, X, 0.23, Z); circ(X, Z, 4.6, 0, 0.25);
-  const g = ride(X, 0, Z, () => {
+  const { x: X, z: Z, r } = CUPS, paint = [M.sV, M.sT, M.sP]; zone('찻잔', X - 4.7, X + 4.7, Z - 4.7, Z + 4.7); tube(M.check, 4.6, 4.7, 0.25, X, 0.125, Z, 4, 4, 56); ring(M.gold, 4.62, 0.045, X, 0.23, Z); circ(X, Z, 4.6, 0, 0.25);
+  const pot = ride(X, 0, Z, () => {
     put(new THREE.SphereGeometry(0.78, 28, 20).scale(1, 0.88, 1), M.white, 0, 1.05, 0); tube(M.gold, 0.5, 0.62, 0.16, 0, 0.33, 0); tube(M.cViolet, 0.36, 0.46, 0.14, 0, 1.74, 0); ball(M.gold, 0.12, 0, 1.9, 0); bar(M.white, [0.6, 0.95, 0], [1.1, 1.5, 0], 0.17, 0.09); ring(M.cViolet, 0.36, 0.06, -0.86, 1.1, 0, 0); for (let i = 0; i < 10; i++) { const a = i / 5 * PI; ball(i % 2 ? M.cTeal : M.cPlum, 0.09, Math.cos(a) * 0.73, 1.05, Math.sin(a) * 0.73); }
-    const L = [[0, 0.02], [0.55, 0.02], [0.62, 0.1], [0.92, 0.42], [1.03, 0.95], [0.97, 0.95], [0.85, 0.46], [0.5, 0.2], [0, 0.2]].map(p => new THREE.Vector2(...p));
-    for (let i = 0; i < 6; i++) { const a = i * PI / 3; place(Math.cos(a) * 3.2, 0.25, Math.sin(a) * 3.2, -a + i, () => { tube(M.gold, 1.02, 1.02, 0.05, 0, 0.025, 0); put(scaleUV(new THREE.LatheGeometry(L, 36), () => [9, 1]), paint[i % 3], 0, 0, 0); ring(M.gold, 1, 0.035, 0, 0.95, 0); ring(M.white, 0.24, 0.055, 1.12, 0.55, 0, 0); bar(M.gold, [0, 0.2, 0], [0, 0.62, 0], 0.05); tube(M.white, 0.3, 0.3, 0.05, 0, 0.64, 0); }); }
-  });
-  circ(X, Z, 0.78, 0.25, 1.9); for (let i = 0; i < 6; i++) { const a = i * PI / 3; circ(X + Math.cos(a) * 3.2, Z + Math.sin(a) * 3.2, 1, 0.25, 1.2); } return g;
+  }); circ(X, Z, 0.78, 0.25, 1.9);
+  const L = [[0, 0.02], [0.55, 0.02], [0.62, 0.1], [0.92, 0.42], [1.03, 0.95], [0.97, 0.95], [0.85, 0.46], [0.5, 0.2], [0, 0.2]].map(p => new THREE.Vector2(...p));
+  const cups = []; for (let i = 0; i < 6; i++) {
+    const a = i * PI / 3, x = X + Math.cos(a) * r, z = Z + Math.sin(a) * r, from = solids.length;
+    const g = ride(x, 0.25, z, () => { tube(M.gold, 1.02, 1.02, 0.05, 0, 0.025, 0); put(scaleUV(new THREE.LatheGeometry(L, 36), () => [9, 1]), paint[i % 3], 0, 0, 0); ring(M.gold, 1, 0.035, 0, 0.95, 0); ring(M.white, 0.24, 0.055, 1.12, 0.55, 0, 0); });
+    /* 바닥 하나와 벽 넷: 안에 들어가 앉을 수 있다 */
+    S(x - 0.62, x + 0.62, 0.25, 0.45, z - 0.62, z + 0.62); for (const s of [-1, 1]) { S(x + s * 0.7 - 0.08, x + s * 0.7 + 0.08, 0.25, 1.2, z - 0.78, z + 0.78); S(x - 0.62, x + 0.62, 0.25, 1.2, z + s * 0.7 - 0.08, z + s * 0.7 + 0.08); }
+    const boxes = solids.slice(from), move = new V3(); boxes.forEach(s => Object.assign(s, { move, body: boxes, key: 150 + i, at: g.position })); g.userData = { a, move, boxes }; cups.push(g);
+  }
+  return { pot, cups };
 }
 /* 미끄럼틀 탑: 거꾸로 걸어 올라가면 5m 높이까지 간다 */
 function slide() {
@@ -261,7 +285,16 @@ function spooky() {
   /* 촛불과 호박등: 상자 위에 올린다 */
   const candle = (x, y, z, h) => { tube(M.cream, 0.05, 0.06, 0.02, x, y + 0.01, z, 1, 1, 12); tube(M.cream, 0.032, 0.038, h, x, y + h / 2, z, 1, 1, 10); ball(M.lit, 0.032, x, y + h + 0.035, z); };
   for (const [x, y, z, h] of [[13.05, 0.75, 19.8, 0.2], [13.28, 0.75, 19.68, 0.12], [19.4, 0.75, 23.3, 0.17], [19.62, 0.75, 23.12, 0.1], [23.5, 1.1, 18.5, 0.24], [23.72, 1.1, 18.62, 0.14], [23.45, 1.1, 19.3, 0.17]]) candle(x, y, z, h);
-  const pumpkin = (x, y, z, ry) => place(x, y, z, ry, () => { for (let i = 0; i < 7; i++) { const a = i / 7 * 2 * PI; put(new THREE.SphereGeometry(0.15, 14, 10).scale(1, 1.15, 1), M.cViolet, Math.cos(a) * 0.12, 0.17, Math.sin(a) * 0.12); } bar(M.bark, [0, 0.3, 0], [0.03, 0.43, 0], 0.03, 0.02); for (const s of [-1, 1]) put(new THREE.CircleGeometry(0.045, 3), M.lit, s * 0.08, 0.22, 0.275, false, 0, 0, Q); put(new THREE.PlaneGeometry(0.17, 0.035), M.lit, 0, 0.11, 0.275, false); });
+  const lobes = [...Array(7)].map((_, i) => [Math.cos(i / 7 * 2 * PI) * 0.12, Math.sin(i / 7 * 2 * PI) * 0.12]);
+  /* 눈과 입을 호박 겉면에 맞춰 휘어 붙인다. tri 세모 · 아니면 웃는 입 */
+  const carve = (cx, cy, w, h, tri) => {
+    const g = new THREE.PlaneGeometry(w, h, 14, 8), p = g.attributes.position;
+    for (let i = 0; i < p.count; i++) {
+      let x = p.getX(i), y = p.getY(i); if (tri) x *= 0.5 - y / h; else y += 3.5 * x * x; x += cx; y += cy; let z = 0;
+      for (const [lx, lz] of lobes) { const d = 0.0225 - (x - lx) ** 2 - ((y - 0.17) / 1.15) ** 2; if (d > 0) z = Math.max(z, lz + Math.sqrt(d)); } p.setXYZ(i, x, y, z + 0.005);
+    } put(g, M.lit, 0, 0, 0, false);
+  };
+  const pumpkin = (x, y, z, ry) => place(x, y, z, ry, () => { for (const [lx, lz] of lobes) put(new THREE.SphereGeometry(0.15, 24, 18).scale(1, 1.15, 1), M.cViolet, lx, 0.17, lz); bar(M.bark, [0, 0.3, 0], [0.03, 0.43, 0], 0.03, 0.02); carve(-0.07, 0.22, 0.075, 0.07, true); carve(0.07, 0.22, 0.075, 0.07, true); carve(0, 0.1, 0.17, 0.035, false); });
   pumpkin(17, 0.9, 18.3, 2.6); pumpkin(22.6, 1.3, 20.8, -2.4); pumpkin(23.1, 1.3, 21.3, -1.2);
 
   /* 샹들리에 */
@@ -306,7 +339,7 @@ function layout() {
   for (const a of [[-31, 31, -31, -30], [-31, 31, 30, 31], [-31, -30, -30, 30], [30, 31, -30, 30]]) { B(M.teal, a[0], a[1], 0, 4.7, a[2], a[3]); box(M.white, (a[0] + a[1]) / 2, 4.78, (a[2] + a[3]) / 2, a[1] - a[0] + 0.2, 0.2, a[3] - a[2] + 0.2); S(a[0], a[1], 4.7, 5, a[2], a[3]); }
   for (let i = -5; i <= 5; i++) for (const [x, z, ry] of [[i * 5.4, -30, 0], [i * 5.4, 30, PI], [-30, i * 5.4, Q], [30, i * 5.4, -Q]]) place(x, 0, z, ry, () => { box(M.cream, 0, 2.35, 0.05, 0.36, 4.7, 0.16); ball(M.gold, 0.13, 0, 4.4, 0.16); });
   [['노을 테마파크', '#7563b4'], ['물감 축제', '#2f7f79'], ['아틀란티스호', '#8b4562'], ['하늘 관람차', '#414b80']].forEach(([t, c], i) => { for (const [x, z, ry] of [[-30, -19.5 + i * 10.8, Q], [30, -13.5 + i * 10.8, -Q]]) sign(t, c, 3, 1.5, x + Math.sin(ry) * 0.08, 2.5, z, ry, false); });
-  carousel(); const wheel = ferris(), ship = viking(), cups = teacups(); slide(); bumper(); const doors = haunted();
+  const merry = carousel(), wheel = ferris(), ship = viking(), cups = teacups(); slide(); bumper(); const doors = haunted();
   /* 구름다리: 회전목마 북쪽을 가로지르는 2층 길 */
   zone('구름다리', -15.2, 15.2, -12, -9.6); B(M.wood, -11, 11, 3, 3.3, -12, -9.6); steps(M.stone, 'x', 1, -15.2, -11.9, -9.7, 10); steps(M.stone, 'x', -1, 15.2, -11.9, -9.7, 10);
   for (const z of [-11.95, -9.65]) { B(M.teal, -11, 11, 3.3, 3.85, z - 0.05, z + 0.05); B(M.gold, -11, 11, 4.2, 4.28, z - 0.05, z + 0.05); for (let i = 0; i <= 12; i++) box(M.white, -11 + i * 22 / 12, 3.78, z, 0.1, 0.96, 0.12); } for (const x of [-10.6, -3.6, 3.6, 10.6]) for (const z of [-11.7, -9.9]) { C(M.white, x, z, 0.3, 0.3, 3); box(M.gold, x, 2.92, z, 0.46, 0.14, 0.46); } sign('푹신 구름다리', '#5b4c94', 3.4, 0.6, 0, 3.2, -9.54, 0);
@@ -328,7 +361,7 @@ function layout() {
   for (const a of [[-6.2, 9.3, 3, 0.8], [7.6, -8.2, 3, 0.8], [9.3, 6, 0.8, 3], [-10, -6, 0.8, 3], [26, 10, 5, 0.8], [-10.5, -15.2, 0.8, 4], [-14, 25.6, 0.8, 3]]) hedge(...a); [[5.6, 10.5, M.sV], [-12.1, 8, M.sT], [13, -7, M.sN], [-8, -15, M.sP], [13.5, 10.5, M.sT], [-9.5, 16.5, M.sV], [9.5, 19.5, M.sN]].forEach(p => parasol(...p)); [[4.6, 12.7, M.cPlum, M.sP], [-22.7, 16.5, M.cTeal, M.sT], [-17.3, 16.5, M.cViolet, M.sV], [13.8, 6.9, M.cNavy, M.sN]].forEach(c => cart(...c));
   [[-8, -26.8], [9.5, -26.5], [-25.5, -27], [12.6, 27.8], [8, 14], [-11.8, 28.4]].forEach((t, i) => tree(...t, i % 2 ? -1 : 1)); [[-3.4, 20.8], [3.4, 20.8], [-12.9, 0.6], [13.4, -2.5], [-6.2, -18.6], [6.6, -13.6], [-24, -10], [11, 12.8], [-12.4, -14]].forEach(p => post(...p)); [[-27, -14, 1.2, 1], [-25.7, -14, 1.2, 2], [27.6, -10, 1.2, 2], [22, 27.6, 1.2, 1], [23.3, 27.6, 1.2, 2], [12, -28.6, 1.3, 1], [-28.8, 23.8, 1.1, 2], [28.4, 14.2, 1.2, 1], [-6.6, -21.8, 1.2, 1]].forEach(c => crate(...c));
   for (const [x, z] of [[9, 9], [-9, 9], [9, -9], [-9, -9]]) { pole(x, z); string([0, 7.5, -2], [x, 5.4, z], 0.6); } pole(-28.6, 16.5); pole(-11.4, 16.5); string([-28.6, 5.3, 16.5], [-11.4, 5.3, 16.5], 0.7); string([-9, 5.4, 9], [-11.4, 5.3, 16.5], 0.4); for (const z of [22.8, 25.6, 28.2]) string([-5.2, 4.9, z], [5.2, 4.9, z], 0.35); string([9, 5.4, 9], [13.7, 6.8, 16], 0.4);
-  lamp(-20, 3.6, 16.5, 0xffc27a, 30, 14); lamp(0, 4, 24, 0xffc27a, 24, 13); return { ...wheel, ship, cups, doors };
+  lamp(-20, 3.6, 16.5, 0xffc27a, 30, 14); lamp(0, 4, 24, 0xffc27a, 24, 13); return { ...wheel, ship, cups, doors, merry };
 }
 /* 롤러코스터: 담 바깥을 도는 둥근 사각형 길. 모서리에서도 담과 4m 넘게 떨어진다 */
 function coaster() {
@@ -369,8 +402,8 @@ function turn({ wheel, pods }, t) {
 }
 /* 바이킹 흔들기 */
 function swing(g, t) {
-  const { x, y, arc, lap } = SHIP, th = arc * Math.sin(t * 2 * PI / lap), c = Math.cos(th), n = Math.sin(th); g.rotation.z = th;
-  for (const s of g.userData.hull) {
+  const { x, y, arc, lap } = SHIP, hull = g.userData.hull, th = arc * Math.sin(t * 2 * PI / lap), c = hull.c = Math.cos(th), n = hull.n = Math.sin(th); g.rotation.z = th;
+  for (const s of hull) {
     const tx = x + s.lx * c - s.top * n, bx = x + s.lx * c - s.low * n, ty = y + s.lx * n + s.top * c, by = y + s.lx * n + s.low * c;
     s.move.set(tx - s.at.x, ty - s.at.y, 0); s.at.x = tx; s.at.y = ty; s.x0 = Math.min(tx, bx) - 0.23; s.x1 = Math.max(tx, bx) + 0.23; s.y0 = by; s.y1 = ty;
   }
@@ -380,9 +413,25 @@ function creak(doors, t) {
   const u = t % 9, k = u < 2 ? 0 : u < 3 ? u - 2 : u < 8 ? 1 : 9 - u, e = k * k * (3 - 2 * k);
   for (const g of doors) { const { home, dir, b } = g.userData, x = home + dir * 1.36 * e; b.move.set(x - g.position.x, 0, 0); g.position.x = x; b.x0 = x - 0.7; b.x1 = x + 0.7; }
 }
+/* 회전목마 돌리기: 말 머리가 향한 쪽으로 돈다 */
+function trot({ top, herds, horses }, t) {
+  const { z: Z, lap, bob } = MERRY, spin = t * 2 * PI / lap; top.rotation.y = -(spin % (2 * PI)); herds.forEach((g, k) => { g.rotation.y = top.rotation.y; g.position.y = bob * Math.sin(t * 1.9 + k * 2.1); });
+  for (const { a, r, k, boxes } of horses) {
+    const c = Math.cos(a + spin), n = Math.sin(a + spin), y = 1.36 + herds[k].position.y;
+    for (const s of boxes) { const x = c * r - n * s.off, z = Z + n * r + c * s.off; s.move.set(x - s.at.x, y - s.at.y, z - s.at.z); s.at.set(x, y, z); s.x0 = x - 0.23; s.x1 = x + 0.23; s.y0 = y - 0.55; s.y1 = y + 0.3; s.z0 = z - 0.23; s.z1 = z + 0.23; }
+  }
+}
+/* 찻잔 돌리기: 판을 돌면서 저마다 다른 쪽으로 돈다 */
+function stir({ pot, cups }, t) {
+  const { x: X, z: Z, r, lap } = CUPS, spin = t * 2 * PI / lap; pot.rotation.y = -(spin % (2 * PI));
+  cups.forEach((g, i) => {
+    const { a, move, boxes } = g.userData, x = X + Math.cos(a + spin) * r, z = Z + Math.sin(a + spin) * r; move.set(x - g.position.x, 0, z - g.position.z); g.position.x = x; g.position.z = z; g.rotation.y = t * (i % 2 ? 1.1 : -1.4);
+    for (const s of boxes) { s.x0 += move.x; s.x1 += move.x; s.z0 += move.z; s.z1 += move.z; }
+  });
+}
 export function buildPark(r) {
   root = r; solids = []; buckets = new Map(); frame = null; bulbs = []; zones = []; materials(); M.chute = mat({ color: 0xdcb25a, roughness: 0.3, side: THREE.DoubleSide });
-  const rides = layout(), coast = coaster(), tick = t => { coast(t); turn(rides, t); swing(rides.ship, t); creak(rides.doors, t); rides.doors.haunt(t); };
+  const rides = layout(), coast = coaster(), tick = t => { coast(t); turn(rides, t); swing(rides.ship, t); creak(rides.doors, t); rides.doors.haunt(t); trot(rides.merry, t); stir(rides.cups, t); };
   /* 담 너머 건물들 (롤러코스터보다 바깥) */
   const win = sheet(256, 256, (g, w, h) => { g.fillStyle = '#fff'; g.fillRect(0, 0, w, h); for (let i = 0; i < 16; i++) { g.fillStyle = Math.random() < 0.45 ? '#ffd890' : '#5c5474'; g.fillRect(i % 4 * 64 + 17, (i >> 2) * 64 + 14, 30, 36); } }, true), far = [0xa98cae, 0xc79a9c, 0x9088b4].map(c => mat({ map: win, color: c }, 10));
   for (let i = 0; i < 52; i++) { const u = -57 + (i >> 2) * 9.5, d = rand(50, 57), h = rand(8, 24), s = i % 4; box(far[i % 3], s === 0 ? u : s === 1 ? d : s === 2 ? -u : -d, h / 2, s === 0 ? d : s === 1 ? -u : s === 2 ? -d : u, rand(7, 10.5), h, rand(7, 10.5), false); }
