@@ -7,8 +7,9 @@ import { glowPaint, clearPaint, setSkin } from './paint.js';
 import { makeSkin } from './skin.js';
 import { SPOTS, moveTargets } from './target.js';
 import { buildPark } from './park.js';
+import { buildRoom } from './room.js';
 /* 맵 바꿔 끼우기. 맵마다 처음 고를 때 한 번만 만든다 */
-const BUILD = { city: buildCity, slum: buildSlum, park: buildPark };
+const BUILD = { city: buildCity, slum: buildSlum, park: buildPark, room: buildRoom };
 export const world = { kind: '', night: false };
 const made = {}; let scene, renderer, mixed = null;
 const swap = (a, b) => a.splice(0, a.length, ...b);

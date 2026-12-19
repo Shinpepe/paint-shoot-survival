@@ -2,22 +2,12 @@ import * as THREE from 'three';
 import { rbox } from './shape.js';
 import { COLORS } from './net.js';
 import { makeActor, poseActor, poseArms, dropActor } from './actor.js';
+import { PI, Q, V3, FONT, rand, root, solids, begin, sheet, lettered, mat as plainMat, put, bake, scaleUV, box, B, C, art, lamp } from './kit.js';
 /* 밤의 뒷골목 60×60m. 북서 공사장 · 북동 야적장 · 남동 폐역 · 남서 빌라 골목 · 가운데 철망 농구장 (x+ 동쪽, z+ 남쪽)
    sky 하늘빛 · moon 달빛 · env 은은한 반사 · lamp 가로등 밝기 · decoys 사람 그래피티 수 (10까지) */
 export const NIGHT = { sky: 1, moon: 1.2, env: 0.8, lamp: 1, decoys: 7 };
-const PI = Math.PI, Q = PI / 2, V3 = THREE.Vector3, ONE = new V3(1, 1, 1), rand = (a, b) => a + Math.random() * (b - a);
-const FONT = '"Black Han Sans","Apple SD Gothic Neo","Malgun Gothic",sans-serif', INK = '#15131c', css = c => '#' + c.toString(16).padStart(6, '0');
-const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _e = new THREE.Euler(); let root, solids, buckets, M;
-
-/* ── 그림판 ── */
-function sheet(w, h, draw, wrap) {
-  const cv = document.createElement('canvas'); cv.width = Math.round(w); cv.height = Math.round(h); const g = cv.getContext('2d'), t = new THREE.CanvasTexture(cv);
-  t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; if (wrap) t.wrapS = t.wrapT = THREE.RepeatWrapping;
-  t.redo = () => { g.save(); g.clearRect(0, 0, cv.width, cv.height); draw(g, cv.width, cv.height); g.restore(); t.needsUpdate = true; }; t.redo(); return t;
-}
-/* 글꼴이 늦게 오면 다시 그린다 */
-const lettered = (t, text) => { if (document.fonts) document.fonts.load(`40px "Black Han Sans"`, text).then(t.redo, () => {}); return t; };
-const mat = (o, u) => { const m = new THREE.MeshStandardMaterial(Object.assign({ roughness: 0.9 }, o)); if (u) m.userData.u = u; return m; };
+const INK = '#15131c', css = c => '#' + c.toString(16).padStart(6, '0'); let M;
+const mat = (o, u) => plainMat(Object.assign({ roughness: 0.9 }, o), u);
 const film = (map, order = -1) => { const m = mat({ map, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }); m.userData.order = order; return m; };
 function grime(g, w, h, n) {
   for (let i = 0; i < n; i++) { g.fillStyle = Math.random() < 0.6 ? 'rgba(0,0,0,.08)' : 'rgba(255,255,255,.06)'; g.fillRect(rand(0, w), rand(0, h), rand(1, 4), rand(1, 4)); }
@@ -129,30 +119,8 @@ function portrait(renderer, rt, color, [kind, yaw, o, ph]) {
 }
 
 /* ── 세우기 ── */
-/* 재질별로 모아 두었다가 bake 에서 한 덩어리로 만든다 */
-function put(geo, m, x, y, z, cast = true, ry = 0, rx = 0, rz = 0) {
-  const g = geo.index ? geo.toNonIndexed() : geo; g.applyMatrix4(_m.compose(new V3(x, y, z), _q.setFromEuler(_e.set(rx, ry, rz)), ONE));
-  const key = m.uuid + cast; let b = buckets.get(key); if (!b) buckets.set(key, b = { m, cast, position: [], normal: [], uv: [] });
-  for (const k of ['position', 'normal', 'uv']) b[k].push(g.attributes[k].array);
-}
-function bake() {
-  buckets.forEach(b => {
-    const g = new THREE.BufferGeometry();
-    for (const [k, s] of [['position', 3], ['normal', 3], ['uv', 2]]) { const A = new Float32Array(b[k].reduce((n, v) => n + v.length, 0)); let o = 0; for (const v of b[k]) { A.set(v, o); o += v.length; } g.setAttribute(k, new THREE.BufferAttribute(A, s)); }
-    const o = new THREE.Mesh(g, b.m); o.castShadow = b.cast; o.receiveShadow = true; o.renderOrder = b.m.userData.order || 0; root.add(o);
-  });
-}
-const scaleUV = (g, f) => { const a = g.attributes.uv; for (let i = 0; i < a.count; i++) { const s = f(i); a.setXY(i, a.getX(i) * s[0], a.getY(i) * s[1]); } return g; };
-function box(m, x, y, z, w, h, d, cast = true) {
-  const u = m.userData.u; if (!u) { put(rbox(w, h, d, 0.04), m, x, y, z, cast); return; }
-  const S = [[d, h], [d, h], [w, d], [w, d], [w, h], [w, h]]; put(scaleUV(new THREE.BoxGeometry(w, h, d), i => [S[i >> 2][0] / u, S[i >> 2][1] / u]), m, x, y, z, cast);
-}
-function B(m, x0, x1, y0, y1, z0, z1) { solids.push({ x0, x1, y0, y1, z0, z1 }); if (m) box(m, (x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2, x1 - x0, y1 - y0, z1 - z0); }
-const C = (m, x, z, w, d, h, y = 0) => B(m, x - w / 2, x + w / 2, y, y + h, z - d / 2, z + d / 2);
 const cyl = (m, r, h, x, y, z, rx = 0, rz = 0) => put(new THREE.CylinderGeometry(r, r, h, 18), m, x, y, z, true, 0, rx, rz);
-const art = (m, w, h, x, y, z, ry, off = 0.012) => put(new THREE.PlaneGeometry(w, h), m, x + Math.sin(ry) * off, y, z + Math.cos(ry) * off, false, ry);
 const ground = (m, x, z, w, d, y) => { const u = m.userData.u; put(scaleUV(new THREE.PlaneGeometry(w, d), () => u ? [w / u, d / u] : [1, 1]), m, x, y, z, false, 0, -Q); };
-function lamp(x, y, z, c, power, far) { const l = new THREE.PointLight(c, power * NIGHT.lamp, far, 2); l.position.set(x, y, z); root.add(l); }
 function post(x, z, ax, cool, power) { C(M.metal, x, z, 0.16, 0.16, 5); box(M.metal, x + ax * 0.5, 5, z, 1.1, 0.1, 0.1); box(cool ? M.cool : M.bulb, x + ax * 0.9, 4.92, z, 0.5, 0.08, 0.26, false); lamp(x + ax * 0.9, 4.75, z, cool ? 0xdfe8ff : 0xffc27a, power, 19); }
 
 /* 건물 벽: 간판 자리(keep)와 겹치는 창문은 만들지 않는다 */
@@ -329,7 +297,7 @@ function paintWalls() {
 const WALLS = [[-8.2, -30, 0], [6.4, -30, 0], [-20.2, 30, PI], [6.4, 30, PI], [-12.75, 30, PI], [-30, -6.5, Q], [-30, 7.6, Q], [-30, 19.2, Q], [30, -12.5, -Q], [30, 1.4, -Q], [30, 24.7, -Q], [-22, 14.5, Q], [-14, 13.6, Q], [-11.8, 14.6, -Q], [-12.5, 19.6, Q], [-11.5, 25.4, -Q], [-21.5, 26.6, Q], [5, -23.5, Q], [-5, -20.5, -Q], [-2.5, 24, -Q], [4.5, 24, Q], [13, 3, -Q], [21, 2.2, Q], [-13, -3.2, Q], [-24.1, -19.9, 0]];
 
 export function buildSlum(r, renderer) {
-  root = r; solids = []; buckets = new Map(); materials(); layout(); paintWalls(); bake();
+  begin(r, '뒷골목', NIGHT.lamp); materials(); layout(); paintWalls(); bake();
   root.background = root.environment = sky(); root.environmentIntensity = NIGHT.env; root.fog = new THREE.Fog(0x2a2e4c, 38, 135);
   root.add(new THREE.HemisphereLight(0x9fb0f0, 0x50485a, NIGHT.sky));
   const moon = new THREE.DirectionalLight(0xb8c8ff, NIGHT.moon); moon.position.set(32, 52, 30); moon.castShadow = true; moon.shadow.mapSize.set(2048, 2048); moon.shadow.bias = -0.0005; moon.shadow.normalBias = 0.05; Object.assign(moon.shadow.camera, { left: -44, right: 44, top: 44, bottom: -44, far: 130 }); root.add(moon);

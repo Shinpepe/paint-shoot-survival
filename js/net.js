@@ -11,6 +11,7 @@ export const MAP_LIST = {
   city: { name: '낮 도심지', night: false },
   slum: { name: '밤 뒷골목', night: true },
   park: { name: '노을 놀이공원', night: false },
+  room: { name: '장난감 방', night: false },
 };
 export const N = { mode: 'solo', gun: 'rifle', map: 'city', code: '', name: '', room: null, act: null, self: 'me', host: null, err: '', ps: [], phase: 'warm', win: null, round: 0, gen: 0, peers: new Map(), sendT: 0, skew: null };
 /* main.js 가 채운다 */
