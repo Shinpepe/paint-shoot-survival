@@ -12,7 +12,7 @@ const R = 0.32, EPS = 1e-4;
 export const me = { pos: new THREE.Vector3(), vel: new THREE.Vector3(), yaw: 0, pitch: 0, h: T.stand, eye: 1.6, ground: true, air: 0, lift: 0, slip: { x: 0, z: 0 }, running: false, crouched: false, walked: 0, on: null, ship: null, u: 0, hop: 0, sea: { x: 0, y: 0 }, daze: 0 };
 
 export function spawnMe(i = Math.floor(Math.random() * SPAWNS.length)) {
-  const [x, z] = SPAWNS[i]; me.pos.set(x, groundAt(x, z), z); me.vel.set(0, 0, 0); me.yaw = Math.atan2(x, z); me.pitch = 0; me.on = me.ship = null; me.daze = me.lift = me.slip.x = me.slip.z = 0;
+  const [x, z, y = groundAt(x, z)] = SPAWNS[i]; me.pos.set(x, y, z); me.vel.set(0, 0, 0); me.yaw = Math.atan2(x, z); me.pitch = 0; me.on = me.ship = null; me.daze = me.lift = me.slip.x = me.slip.z = 0;
 }
 export function look(dx, dy, zoom) { me.yaw -= dx * T.sens * zoom; me.pitch = Math.max(-1.5, Math.min(1.5, me.pitch - dy * T.sens * zoom)); }
 /* 배(deck)는 여기서 빼고 아래에서 따로 다룬다 */

@@ -1,8 +1,10 @@
 /* 임시 소리. 재미가 확인되면 녹음으로 바꾼다 */
-let ac = null, out, nb;
+let ac = null, out, nb, master = 1;
+/* 전체 소리 크기. 1 이 기본 */
+export function setVolume(v) { master = v; if (ac) out.gain.setTargetAtTime(0.4 * v, ac.currentTime, 0.02); }
 export function wake() {
   if (!ac) {
-    ac = new AudioContext(); out = ac.createGain(); out.gain.value = 0.4; out.connect(ac.destination);
+    ac = new AudioContext(); out = ac.createGain(); out.gain.value = 0.4 * master; out.connect(ac.destination);
     nb = ac.createBuffer(1, ac.sampleRate, ac.sampleRate); const d = nb.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
   }
   if (ac.state !== 'running') ac.resume();

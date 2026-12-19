@@ -369,7 +369,7 @@ const airTex = () => { const t = sheet(512, 256, (g, w, h) => { const a = g.crea
 export function buildRoom(r) {
   begin(r, '장난감 방', ROOM.lamp); pick = 0; puffs = []; materials(); pictures(); shell(); bed(); desk(); shelf(); castle(); toybox(); dollhouse(); toys();
   station('침대역', '#3f7396', 'x', -15, -7, -8.2, -6.2, -1); station('책상역', '#b9504a', 'z', 12.4, 14.4, -15.5, -10.2, -1); station('책장역', '#57875c', 'z', 14.1, 16.1, 5.6, 9.8, -1); station('장난감역', '#7a62a0', 'x', -14.5, -8, 17.3, 19.3, 1);
-  const spawns = [[23, -17.5], [-17, 1], [23.3, 23.5], [-9.5, 23.5], [1.2, -19], [10.5, 23], [-12, -20], [22.3, 14.5]], spots = [[3, -1], [-9, -2], [-3, 11], [10, 8], [10, -12.5], [1.2, -14.5], [8, -20.8], [-6, -14], [-16, 2.8], [-16.2, 9.5], [22.5, -6], [11.5, 17.5], [-5.5, 18], [21, -19]];
+  const spawns = [[23, -17.5], [-17, 1], [23.3, 23.5], [-9.5, 23.5], [1.2, -19], [10.5, 23], [-12, -20, 0], [22.3, 14.5]], spots = [[3, -1], [-9, -2], [-3, 11], [10, 8], [10, -12.5], [1.2, -14.5], [8, -20.8], [-6, -14], [-16, 2.8], [-16.2, 9.5], [22.5, -6], [11.5, 17.5], [-5.5, 18], [21, -19]];
   for (const [x, z] of [...spawns, ...spots]) if (solids.some(s => s.y0 < 1.8 && s.y1 > 0.05 && x > s.x0 - 0.4 && x < s.x1 + 0.4 && z > s.z0 - 0.4 && z < s.z1 + 0.4)) console.warn(`[장난감 방] 서는 자리가 막힘: ${x}, ${z}`);
   const road = track(); bake(); check();
   const floor = new THREE.Mesh(new THREE.PlaneGeometry(50, 50).rotateX(-Q), mat({ map: floorTex(), roughness: 0.6 })); floor.receiveShadow = true; root.add(floor);

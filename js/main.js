@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { SPAWNS } from './solids.js';
+import { SOLIDS, SPAWNS, groundAt, segBox } from './solids.js';
 import { me, T, look, spawnMe, updatePlayer } from './player.js';
 import { buildPaint, updatePaint, spawnShot } from './paint.js';
 import { GUN, gun, buildGun, updateGun, spreadNow, setGun, setGunColor, showGun, scoped } from './gun.js';
@@ -7,7 +7,7 @@ import { buildTargets, targetList, updateTargets, showTargets } from './target.j
 import { buildCrew, updateCrew, crewTargets, crewSpots, crewDown, crewReset, crewHide } from './crew.js';
 import { buildWorld, setMap, mixMap, tickMap } from './maps.js';
 import { N, GOAL, COLORS, GUN_LIST, MAP_LIST, hooks, player, colorOf, newCode, netOpen, netLeave, startMatch, stopMatch, setRule, sendShot, sendSnap, setStage, clock } from './net.js';
-import { wake, play, playAt, ear } from './sound.js';
+import { wake, play, playAt, ear, setVolume } from './sound.js';
 import { LOBBY, SHOW, buildLobby, updateLobby, lobbyCam } from './lobby.js';
 import { LEAN } from './actor.js';
 import { buildPodium, showPodium, hidePodium, updatePodium, podiumCam, podiumTags, podiumTime } from './podium.js';
@@ -30,9 +30,22 @@ me.in = false; me.down = 0;
 buildPaint(scene); buildGun(camera, COLORS[0]); buildWorld(scene, renderer); buildTargets(scene, onTarget); buildCrew(scene, mark);
 buildLobby(scene); buildPodium(scene); showTargets(false);
 
-/* 다시 나오기: 상대에게서 먼 자리. 시작할 때는 각자 정해진 자리 */
+/* a 에서 b 가 보이는가. 철망은 비쳐 보인다 */
+const sees = (a, b) => { const d = { x: b.x - a.x, y: b.y - a.y, z: b.z - a.z }; return !SOLIDS.some(s => !s.net && segBox(a, d, s)); };
+/* 다시 나올 자리: 상대에게 안 보이는 곳 중에서 먼 곳. 8m 안은 안 보여도 피한다 */
+function pickSpawn() {
+  const foes = crewSpots(); let best = 0, top = -Infinity;
+  SPAWNS.forEach(([x, z, y = groundAt(x, z)], k) => {
+    const far = foes.length ? Math.min(...foes.map(f => Math.hypot(f.x - x, f.z - z))) : 0;
+    const seen = foes.filter(f => [1.6, 1, 0.4].some(h => sees({ x: f.x, y: f.y + 1.6, z: f.z }, { x, y: y + h, z }))).length;
+    const score = far + Math.random() * 5 - (seen + (foes.length && far < 8 ? 1 : 0)) * 100;
+    if (score > top) { top = score; best = k; }
+  });
+  return best;
+}
+/* 시작할 때는 각자 정해진 자리, 그 뒤로는 위에서 고른 자리 */
 function respawn(i) {
-  if (i === undefined) { const foes = crewSpots(); let top = -1; SPAWNS.forEach(([x, z], k) => { const d = (foes.length ? Math.min(...foes.map(f => Math.hypot(f.x - x, f.z - z))) : 0) + Math.random() * 5; if (d > top) { top = d; i = k; } }); }
+  if (i === undefined) i = pickSpawn();
   spawnMe(i); me.down = 0; me.crouched = false; me.eye = 1.6; gun.ammo = GUN.mag; gun.reloadT = 0; gun.bloom = 0;
   camera.position.set(me.pos.x, me.pos.y + me.eye, me.pos.z); camera.rotation.set(0, me.yaw, 0);
 }
@@ -42,7 +55,7 @@ const multi = () => N.mode !== 'solo';
 gun.onShot = (p, v, o) => { if (multi()) sendShot(p, v, o); };
 
 hooks.change = ui;
-hooks.begin = () => { crewReset(); if (me.in) respawn((player(N.self) || { slot: 0 }).slot); feed(`시작! 먼저 ${GOAL}점`); play('click'); };
+hooks.begin = () => { const s = (player(N.self) || { slot: 0 }).slot; crewReset(); if (me.in) respawn(s); feed(`시작! 먼저 ${GOAL}점을 얻으면 승리합니다`); feed(`이번 판 내 색은 ${['빨강', '파랑', '노랑', '초록'][s]}`); play('click'); };
 hooks.stop = () => { feed('방장이 게임을 중단했습니다'); play('click'); };
 hooks.kill = d => {
   lastKill = d; feed(`${nameOf(d.by)} → ${nameOf(d.to)}`);
@@ -86,7 +99,7 @@ function unfinish() { fin.on = fin.show = false; hidePodium(); $('#end').classLi
 function ui() {
   const m = multi(), host = N.mode === 'host', first = host && N.phase !== 'play';
   const end = m && me.in && N.phase === 'end'; if (end && !fin.on) finish(); else if (!end && fin.on) unfinish();
-  $('#top').style.display = $('#feed').style.display = fin.on ? 'none' : ''; $('#rHost').style.display = host ? '' : 'none'; $('#rWait').style.display = host ? 'none' : '';
+  $('#top').style.display = fin.on ? 'none' : ''; $('#feed').style.display = fin.on || !locked() ? 'none' : ''; $('#rHost').style.display = host ? '' : 'none'; $('#rWait').style.display = host ? 'none' : '';
   $('#menu').style.display = locked() || fin.on ? 'none' : ''; $('#pick').style.display = stage === 'pick' ? '' : 'none'; $('#room').style.display = stage === 'pick' ? 'none' : '';
   $('#codeT').textContent = m ? N.code : '혼자 연습'; $('#bLink').style.display = m ? '' : 'none'; $('#list').replaceChildren(...roster());
   $('#bStart').style.display = host ? '' : 'none'; $('#bStart').className = first ? 'p' : ''; $('#bStart').textContent = N.phase === 'warm' ? '게임 시작' : '다시 시작';
@@ -122,7 +135,20 @@ $('#bQuit').onclick = quit; $('#bStart').onclick = () => { startMatch(); $('#bPl
 $('#bStop').onclick = stopMatch;
 $('#bLink').onclick = () => { const u = location.origin + location.pathname + '?code=' + N.code; if (navigator.clipboard) navigator.clipboard.writeText(u).then(() => { $('#note').textContent = '링크를 복사했습니다'; }).catch(() => prompt('복사해서 보내세요', u)); else prompt('복사해서 보내세요', u); };
 $('#bPlay').onclick = () => { wake(); const p = cv.requestPointerLock(); if (p && p.catch) p.catch(() => { $('#note').textContent = '잠시 뒤 다시 시도해주세요'; }); };
-
+/* ── 설정: 이 컴퓨터에 저장된다 ── */
+const SENS = T.sens, BASE = { sens: 100, vol: 100 }, prefs = { ...BASE }; try { Object.assign(prefs, JSON.parse(localStorage.getItem('paint-set') || '{}')); } catch (e) {}
+const within = (v, lo, hi) => Number.isFinite(+v) ? Math.max(lo, Math.min(hi, +v)) : 100;
+function applyPrefs() {
+  prefs.sens = within(prefs.sens, 20, 300); prefs.vol = within(prefs.vol, 0, 150); T.sens = SENS * prefs.sens / 100; setVolume(prefs.vol / 100);
+  for (const k of ['sens', 'vol']) { $('#' + k).value = prefs[k]; $(`#${k}T`).textContent = prefs[k] + '%'; }
+  try { localStorage.setItem('paint-set', JSON.stringify(prefs)); } catch (e) {}
+}
+for (const k of ['sens', 'vol']) $('#' + k).oninput = e => { prefs[k] = e.target.value; applyPrefs(); };
+/* 소리 막대를 놓으면 그 크기로 한 번 들려준다 */
+$('#vol').onchange = () => { wake(); play('pop'); };
+$('#bReset').onclick = () => { Object.assign(prefs, BASE); applyPrefs(); };
+$('#bSet').onclick = () => { const b = $('#setBox'); b.hidden = !b.hidden; $('#bSet').setAttribute('aria-expanded', !b.hidden); };
+applyPrefs();
 /* ── 입력 ── */
 const keys = {}, input = { fire: false, tap: false, aim: false, reload: false };
 const release = () => { for (const k in keys) keys[k] = false; input.fire = input.aim = false; };

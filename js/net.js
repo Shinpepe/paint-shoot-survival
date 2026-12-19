@@ -1,6 +1,6 @@
 /* 방 연결 (P2P). 방장이 명단·점수를 맡고, 맞았는지는 쏜 사람 화면에서 정한다.
    hello 들어가도 될까 · state 명단과 점수 · nope 거절 · snap 몸(초당 25번) · shot 쏜 탄 · hit 맞혔다(→방장) · kill 탈락(방장→모두) */
-const APP = 'paint-shoot-v1', V = 7, MAX = 4, HZ = 25, DELAY = 100, DOWN = 3000, SAFE = 1500;
+const APP = 'paint-shoot-v1', V = 8, MAX = 4, HZ = 25, DELAY = 100, DOWN = 3000, SAFE = 1500;
 export const GOAL = 10, COLORS = [0xff4f7b, 0x2f9bff, 0xffa81f, 0x35c46a];
 export const GUN_LIST = {
   rifle: { name: '소총', rule: '소총전' },
@@ -85,7 +85,13 @@ function share() { N.act.state.send({ t: Math.round(performance.now()), ps: N.ps
 /* 총 고르기: 방장과 혼자 연습만, 게임 중에는 못 바꾼다 */
 export function setRule(k) { if (N.mode === 'guest' || (N.mode === 'host' && N.phase === 'play')) return; N.gun = k; if (N.act) share(); else hooks.change(); }
 export function setStage(k) { if (N.mode === 'guest' || (N.mode === 'host' && N.phase === 'play')) return; N.map = k; if (N.act) share(); else hooks.change(); }
-export function startMatch() { if (N.mode !== 'host' || !N.act) return; N.ps.forEach(p => { p.score = p.out = p.at = 0; }); N.phase = 'play'; N.win = null; N.round++; dead.clear(); share(); hooks.begin(); }
+/* 색 나눠 주기: 무작위로 섞되 지난 판과 같은 색은 아무도 받지 않는다 (시작 자리도 색을 따라간다) */
+function deal() {
+  const was = N.ps.map(p => p.slot); let s;
+  do { s = [0, 1, 2, 3]; for (let i = 3; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [s[i], s[j]] = [s[j], s[i]]; } } while (was.some((k, i) => s[i] === k));
+  N.ps.forEach((p, i) => { p.slot = s[i]; });
+}
+export function startMatch() { if (N.mode !== 'host' || !N.act) return; N.ps.forEach(p => { p.score = p.out = p.at = 0; }); deal(); N.phase = 'play'; N.win = null; N.round++; dead.clear(); share(); hooks.begin(); }
 /* 게임 중단: 점수를 지우고 몸풀기로 돌아간다 */
 export function stopMatch() { if (N.mode !== 'host' || !N.act || N.phase !== 'play') return; N.ps.forEach(p => { p.score = p.out = p.at = 0; }); N.phase = 'warm'; N.win = null; share(); hooks.stop(); }
 /* 방장의 판정: 이미 탈락했거나 막 다시 나온 사람은 맞지 않는다 */

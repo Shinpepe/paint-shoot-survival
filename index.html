@@ -67,6 +67,12 @@ button.t{height:36px;background:none;color:var(--soft)}button.t:hover{color:var(
 #rWin,#rMine,#rAct{opacity:0;transition:opacity .3s}.go #rWin,.go #rMine,.go #rAct{opacity:1}.go #rAct,.go #rQuit{pointer-events:auto}
 #note{min-height:20px;margin:0;font-size:14px;font-weight:600;color:var(--deep)}
 #keys{margin-top:auto;display:grid;grid-template-columns:1fr 1fr;gap:7px 12px;font-size:13px;color:var(--soft)}
+/* 설정 */
+#set{position:absolute;right:24px;top:24px;display:flex;flex-direction:column;align-items:flex-end;gap:10px}
+#bSet{width:auto;height:44px;padding:0 22px;background:#fff}
+#setBox{width:280px;box-sizing:border-box;padding:20px;border-radius:20px;background:#fff;box-shadow:0 4px 18px rgba(29,36,51,.28)}#setBox[hidden]{display:none}
+#setBox label{display:flex;flex-wrap:wrap;justify-content:space-between;font-size:15px;font-weight:600;margin-bottom:8px}
+#setBox input{flex-basis:100%;height:34px;padding:0;background:none;accent-color:var(--pink);cursor:pointer}
 #keys b{color:var(--ink);margin-right:6px}
 @media (max-height:860px){#side{padding-top:24px;gap:14px}#menu h1{font-size:52px}#menu h1 b{font-size:66px}}
 @media (prefers-reduced-motion:no-preference){#menu>*{animation:in .35s cubic-bezier(.2,.8,.3,1)}@keyframes in{from{transform:translateX(-60px);opacity:0}}}
@@ -92,6 +98,8 @@ button.t{height:36px;background:none;color:var(--soft)}button.t:hover{color:var(
     <p id="note" aria-live="polite"></p>
     <div id="keys"><span><b>WASD</b>이동</span><span><b>Shift</b>달리기</span><span><b>Space</b>점프</span><span><b>C</b>앉기</span><span><b>좌클릭</b>쏘기</span><span><b>우클릭</b>조준</span><span><b>R</b>재장전</span><span><b>ESC</b>메뉴</span></div>
   </div>
+  <div id="set"><button id="bSet" aria-expanded="false" aria-controls="setBox">설정</button>
+    <div id="setBox" hidden><label>마우스 감도<output id="sensT"></output><input type="range" id="sens" min="20" max="300" step="5"></label><label>소리 크기<output id="volT"></output><input type="range" id="vol" min="0" max="150" step="5"></label><button id="bReset" class="t">기본값으로</button></div></div>
 </div>
 <div id="end"><b>게임 종료!</b><span id="endS"></span></div>
 <div id="result"><div id="rWin"></div><div id="rMine">내 순위<div id="rRank"></div><span id="rScore"></span></div><div id="rTags"></div>
