@@ -70,7 +70,7 @@ button.t{height:36px;background:none;color:var(--soft)}button.t:hover{color:var(
 </style>
 <script type="importmap">{"imports":{
   "three":"https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js",
-  "trystero": "https://esm.run/trystero@0.24"
+  "trystero": "https://esm.run/trystero@0.26"
 }}</script>
 </head><body>
 <div id="hud"><div id="scope"></div><div id="cross"><i></i><i></i><i></i><i></i></div><div id="mark">+</div><div id="ammo"></div><div id="top"><div id="board"></div><div id="score"></div></div><div id="feed"></div><div id="big"></div></div>
@@ -83,7 +83,7 @@ button.t{height:36px;background:none;color:var(--soft)}button.t:hover{color:var(
   <div id="side">
     <h1><b>PAINT</b>SHOOT<br>SURVIVAL</h1>
     <div id="pick" class="part"><input id="name" maxlength="8" placeholder="이름" aria-label="이름"><button id="bHost" class="p">방 만들기</button>
-      <div class="row"><input id="code" maxlength="5" placeholder="초대 코드" aria-label="초대 코드"><button id="bJoin">놀러 가기</button></div><button id="bSolo">혼자 연습</button></div>
+      <div class="row"><input id="code" placeholder="초대 코드" aria-label="초대 코드"><button id="bJoin">놀러 가기</button></div><button id="bSolo">혼자 연습</button></div>
     <div id="room" class="part" style="display:none"><div id="codeT"></div><button id="bLink">초대 링크 복사</button><div id="list"></div>
       <div id="guns" class="row" role="group" aria-label="총 고르기"></div><div id="maps" class="row" role="group" aria-label="맵 고르기"></div><button id="bStart">게임 시작</button><button id="bStop">게임 중단</button><button id="bPlay" class="p">들어가기</button><button id="bQuit" class="t">나가기</button></div>
     <p id="note" aria-live="polite"></p>

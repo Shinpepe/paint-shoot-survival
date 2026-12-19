@@ -109,7 +109,14 @@ $('#guns').onclick = $('#maps').onclick = $('#rGuns').onclick = e => { const { g
 $('#rSwap').onclick = () => { $('#rSwap').style.display = 'none'; $('#rGuns').style.display = ''; }; $('#rAgain').onclick = () => { if (N.phase !== 'end') return; startMatch(); $('#bPlay').click(); }; $('#rQuit').onclick = quit;
 
 $('#bHost').onclick = () => { stage = 'room'; netOpen('host', newCode(), myName()); };
-$('#bJoin').onclick = () => { const c = $('#code').value.trim().toUpperCase(); if (c.length !== 5) { $('#note').textContent = '초대 코드 5자리를 넣으세요'; return; } stage = 'room'; netOpen('guest', c, myName()); };
+/* 링크를 통째로 붙여 넣어도 코드만 골라낸다 */
+const readCode = s => { const m = /code=([a-z0-9]+)/i.exec(s); return (m ? m[1] : s).toUpperCase().replace(/[^A-Z0-9]/g, ''); };
+$('#bJoin').onclick = () => {
+  const raw = $('#code').value, c = readCode(raw);
+  if (/[ㄱ-ㅎㅏ-ㅣ가-힣]/.test(raw) && c.length !== 5) { $('#note').textContent = '한/영 키를 눌러 영어로 입력해주세요'; return; }
+  if (c.length !== 5) { $('#note').textContent = '초대 코드 5자리를 넣으세요'; return; }
+  $('#code').value = c; stage = 'room'; netOpen('guest', c, myName());
+};
 $('#code').onkeydown = e => { if (e.key === 'Enter') $('#bJoin').click(); };
 $('#bQuit').onclick = quit; $('#bStart').onclick = () => { startMatch(); $('#bPlay').click(); };
 $('#bStop').onclick = stopMatch;

@@ -1,6 +1,6 @@
 /* 방 연결 (P2P). 방장이 명단·점수를 맡고, 맞았는지는 쏜 사람 화면에서 정한다.
    hello 들어가도 될까 · state 명단과 점수 · nope 거절 · snap 몸(초당 25번) · shot 쏜 탄 · hit 맞혔다(→방장) · kill 탈락(방장→모두) */
-const APP = 'paint-shoot-v1', V = 6, MAX = 4, HZ = 25, DELAY = 100, DOWN = 3000, SAFE = 1500;
+const APP = 'paint-shoot-v1', V = 7, MAX = 4, HZ = 25, DELAY = 100, DOWN = 3000, SAFE = 1500;
 export const GOAL = 10, COLORS = [0xff4f7b, 0x2f9bff, 0xffa81f, 0x35c46a];
 export const GUN_LIST = {
   rifle: { name: '소총', rule: '소총전' },
@@ -15,7 +15,7 @@ export const MAP_LIST = {
 export const N = { mode: 'solo', gun: 'rifle', map: 'city', code: '', name: '', room: null, act: null, self: 'me', host: null, err: '', ps: [], phase: 'warm', win: null, round: 0, gen: 0, peers: new Map(), sendT: 0, skew: null };
 /* main.js 가 채운다 */
 export const hooks = { change() {}, begin() {}, stop() {}, kill() {}, shot() {}, left() {} };
-const dead = new Map(), ABC = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+const dead = new Map(), ABC = 'ACDEFHJKMNPRTUWXY3479';
 let seq = 0;
 const nm = s => (typeof s === 'string' ? [...s.trim()].slice(0, 8).join('') : '') || '플레이어', r3 = v => Math.round(v * 1000) / 1000, fin = Number.isFinite;
 export const newCode = () => Array.from({ length: 5 }, () => ABC[Math.floor(Math.random() * ABC.length)]).join('');
@@ -27,23 +27,30 @@ export const anchors = new Map();
 export const clock = () => (performance.now() - (N.skew || 0)) / 1000;
 function sync(t) { if (!fin(t)) return; const off = performance.now() - t; N.skew = N.skew === null || off < N.skew ? off : N.skew + (off - N.skew) * 0.002; }
 
+let gone = null;
 export function netLeave() {
-  N.gen++; if (N.room) { try { N.room.leave(); } catch (e) {} }
+  N.gen++; if (N.room) { try { gone = Promise.resolve(N.room.leave()).catch(() => {}); } catch (e) {} }
   Object.assign(N, { mode: 'solo', code: '', room: null, act: null, self: 'me', host: null, err: '', ps: [], phase: 'warm', win: null, skew: null }); N.peers.clear(); dead.clear();
 }
 export async function netOpen(mode, code, name) {
-  netLeave(); const gen = N.gen; Object.assign(N, { mode, code, name: nm(name) }); hooks.change();
+  netLeave(); const gen = N.gen, host = mode === 'host'; Object.assign(N, { mode, code, name: nm(name) }); hooks.change();
   let lib; try { lib = await import('trystero'); } catch (e) { console.warn(e); if (gen === N.gen) { N.err = '연결 도구를 불러오지 못했습니다'; hooks.change(); } return; }
+  /* 방금 나온 방이 다 닫힌 뒤에 들어간다 */
+  if (gone) await Promise.race([gone, new Promise(r => setTimeout(r, 1000))]);
   if (gen !== N.gen) return;
-  const room = N.room = lib.joinRoom({ appId: APP }, 'paint-' + code), A = N.act = {}; N.self = lib.selfId;
-  for (const k of ['hello', 'state', 'nope', 'snap', 'shot', 'hit', 'kill']) { const [send, get] = room.makeAction(k); A[k] = { send, get }; }
-  const host = mode === 'host';
+  const room = N.room = lib.joinRoom({ appId: APP }, 'paint-' + code, {
+    onJoinError(e) { console.warn('[연결]', e.error); if (!host && gen === N.gen && !N.host) { N.err = '방은 찾았지만 연결이 막혔습니다. 다른 인터넷으로 시도해주세요'; hooks.change(); } },
+  }), A = N.act = {}; N.self = lib.selfId;
+  for (const k of ['hello', 'state', 'nope', 'snap', 'shot', 'hit', 'kill']) {
+    const a = room.makeAction(k);
+    A[k] = { send: (d, id) => { (id ? a.send(d, { target: id }) : a.send(d)).catch(() => {}); }, get: fn => { a.onMessage = (d, { peerId }) => fn(d, peerId); } };
+  }
   if (host) { N.host = N.self; N.ps = [{ id: N.self, name: N.name, slot: 0, score: 0, out: 0, at: 0 }]; }
-  room.onPeerJoin(id => { if (!host) A.hello.send({ v: V, name: N.name }, id); });
-  room.onPeerLeave(id => {
+  room.onPeerJoin = id => { if (!host) A.hello.send({ v: V, name: N.name }, id); };
+  room.onPeerLeave = id => {
     N.peers.delete(id);
     if (host) { N.ps = N.ps.filter(p => p.id !== id); share(); } else if (id === N.host) hooks.left('방장이 나갔습니다');
-  });
+  };
   A.hello.get((d, id) => {
     if (!host) return;
     if (!d || d.v !== V) { A.nope.send({ why: '버전이 다릅니다. 새로고침 해주세요' }, id); return; }
@@ -68,8 +75,10 @@ export async function netOpen(mode, code, name) {
   A.shot.get((d, id) => { if (player(id) && d && [d.p, d.v, d.o].every(a => Array.isArray(a) && a.length === 3 && a.every(fin)) && Math.hypot(...d.v) < 200) hooks.shot(d, id); });
   A.hit.get((d, id) => { if (host && d) judge(id, d.to); });
   A.kill.get((d, id) => { if (!host && id === N.host && d) hooks.kill(d); });
-  hooks.change();
-  if (!host) setTimeout(() => { if (gen === N.gen && !N.host) { N.err = '방을 찾지 못했습니다. 코드를 확인해주세요'; hooks.change(); } }, 15000);
+  hooks.change(); if (host) return;
+  /* 방장이 받아 줄 때까지 2초마다 다시 두드린다 */
+  const knock = () => { if (gen !== N.gen || N.host) return; A.hello.send({ v: V, name: N.name }); setTimeout(knock, 2000); }; setTimeout(knock, 2000);
+  setTimeout(() => { if (gen === N.gen && !N.host && !N.err) { N.err = '아직 찾는 중입니다. 코드와 방장의 화면이 켜져 있는지 확인해주세요'; hooks.change(); } }, 20000);
 }
 function share() { N.act.state.send({ t: Math.round(performance.now()), ps: N.ps, phase: N.phase, win: N.win, round: N.round, gun: N.gun, map: N.map }); hooks.change(); }
 /* 총 고르기: 방장과 혼자 연습만, 게임 중에는 못 바꾼다 */
