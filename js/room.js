@@ -44,7 +44,31 @@ const LAND = [
 ];
 function pictures() {
   M.slip = mat({ color: 0x6f9fc0, roughness: 1, side: THREE.DoubleSide });
-  M.tape = mat({ color: 0xead7ac }, 1); M.box = [0xc9a276, 0xb98d60, 0xd4b189].map(c => mat({ map: M.card.map, color: c }, 4)); M.puff1 = mat({ color: 0xf07f5f, roughness: 1 }); M.puff2 = mat({ color: 0x6cae8a, roughness: 1 });
+  M.puff1 = mat({ color: 0xf07f5f, roughness: 1 }); M.puff2 = mat({ color: 0x6cae8a, roughness: 1 });
+  /* 짐상자 무늬: 물방울 · 줄무늬 · 별. lid 는 뚜껑 색 */
+  const wrap = (bg, f) => mat({ roughness: 0.85, map: sheet(256, 256, (g, w) => { g.fillStyle = bg; g.fillRect(0, 0, w, w); f(g); speck(g, w, w, 700, 0.06); }, true) }, 1.6), pair = [[64, 64], [192, 192]];
+  M.box = [
+    wrap('#9cc3d9', g => pair.forEach(([x, y]) => dot(g, x, y, 24, '#f7fafa'))),
+    wrap('#f6ecd9', g => { g.fillStyle = '#e39a88'; for (let i = 0; i < 4; i++) g.fillRect(i * 64 + 19, 0, 26, 256); }),
+    wrap('#b3a6d3', g => pair.forEach(([x, y]) => { g.fillStyle = '#fbf3d4'; g.beginPath(); for (let i = 0; i < 10; i++) { const a = i * PI / 5, r = i % 2 ? 14 : 32; g.lineTo(x + Math.sin(a) * r, y - Math.cos(a) * r); } g.fill(); })),
+  ];
+  M.lid = [0x4a74a3, 0xcf6f5f, 0x7a6aa6].map(c => mat({ color: c, roughness: 0.7 }, 1));
+  /* 침대 쿠션: 줄무늬 · 별 · 체크 */
+  const cloth = (bg, f) => mat({ roughness: 1, map: sheet(512, 512, g => { g.fillStyle = bg; g.fillRect(0, 0, 512, 512); f(g); speck(g, 512, 512, 2500, 0.06); }) });
+  M.cush = [
+    cloth('#c9574c', g => { g.fillStyle = '#f5ead6'; for (let i = 0; i < 6; i++) g.fillRect(i * 86 + 30, 0, 26, 512); }),
+    cloth('#e8bb52', g => { for (const [x, y, r] of [[110, 110, 46], [400, 120, 46], [110, 400, 46], [400, 400, 46], [256, 70, 26], [70, 256, 26], [442, 256, 26], [256, 442, 26]]) { g.fillStyle = '#fdf6e0'; g.beginPath(); for (let i = 0; i < 10; i++) { const a = i * PI / 5, k = i % 2 ? r * 0.45 : r; g.lineTo(x + Math.sin(a) * k, y - Math.cos(a) * k); } g.fill(); } }),
+    cloth('#4f7fae', g => { g.fillStyle = 'rgba(245,239,228,.45)'; for (let i = 0; i < 6; i++) { g.fillRect(i * 86 + 22, 0, 42, 512); g.fillRect(0, i * 86 + 22, 512, 42); } }),
+  ];
+  M.trim = [0xf5ead6, 0xfdf6e0, 0x2f5780].map(c => mat({ color: c, roughness: 1 }));
+  /* 캐리어와 손가방 */
+  M.mint = mat({ color: 0x5fa8a0, roughness: 0.45 }); M.mint2 = mat({ color: 0x4f928b, roughness: 0.45 }); M.duf = mat({ color: 0x7a86b5, roughness: 1 }); M.duf2 = mat({ color: 0x6b77a6, roughness: 1 }); M.strap = mat({ color: 0xe3ddd0, roughness: 1 });
+  const badge = (c, f) => mat({ alphaTest: 0.5, roughness: 0.5, map: sheet(256, 256, g => { dot(g, 128, 128, 122, '#fffaf0'); dot(g, 128, 128, 108, c); f(g); }) });
+  M.badge = [
+    badge('#3f7396', g => { g.fillStyle = '#f4d35e'; g.beginPath(); for (let i = 0; i < 10; i++) { const a = i * PI / 5, r = i % 2 ? 32 : 74; g.lineTo(128 + Math.sin(a) * r, 132 - Math.cos(a) * r); } g.fill(); }),
+    badge('#d9705f', g => { g.fillStyle = '#fffaf0'; g.beginPath(); g.moveTo(128, 46); g.quadraticCurveTo(170, 100, 158, 172); g.lineTo(98, 172); g.quadraticCurveTo(86, 100, 128, 46); g.fill(); g.beginPath(); g.moveTo(98, 140); g.lineTo(68, 190); g.lineTo(100, 172); g.moveTo(158, 140); g.lineTo(188, 190); g.lineTo(156, 172); g.fill(); dot(g, 128, 112, 16, '#3f7396'); }),
+    badge('#57875c', g => { for (const [x, y, r] of [[80, 84, 24], [176, 84, 24], [128, 136, 60]]) dot(g, x, y, r, '#e6cba2'); for (const [x, y, r] of [[106, 126, 8], [150, 126, 8], [128, 148, 10]]) dot(g, x, y, r, '#34323a'); }),
+  ];
   M.earth = mat({ roughness: 0.35, map: sheet(2048, 1024, (g, w, h) => {
     const X = v => (v + 180) / 360 * w, Y = v => (90 - v) / 180 * h, a = g.createLinearGradient(0, 0, 0, h); a.addColorStop(0, '#8cc4da'); a.addColorStop(0.5, '#3f8dbb'); a.addColorStop(1, '#8cc4da'); g.fillStyle = a; g.fillRect(0, 0, w, h);
     const P = new Path2D(); for (const L of LAND) { const q = L.map(([x, y]) => [X(x), Y(y)]), n = q.length, mid = i => [(q[i % n][0] + q[(i + 1) % n][0]) / 2, (q[i % n][1] + q[(i + 1) % n][1]) / 2]; P.moveTo(...mid(n - 1)); for (let i = 0; i < n; i++) P.quadraticCurveTo(...q[i], ...mid(i)); P.closePath(); }
@@ -61,6 +85,24 @@ function pictures() {
   const rub = (g, c, x0, x1, y0, y1, n) => { g.globalAlpha = 0.5; line(g, c, 10, [...Array(n + 1)].map((_, i) => [x0 + (x1 - x0) * i / n, (i % 2 ? y0 : y1) + rand(-5, 5)])); g.globalAlpha = 1; };
   const star = (g, x, y, r, c) => poly(g, c, [...Array(10)].map((_, i) => { const a = i * PI / 5, k = i % 2 ? r * 0.45 : r; return [x + Math.sin(a) * k, y - Math.cos(a) * k]; }));
   const page = (bg, f) => mat({ roughness: 0.95, map: sheet(512, 360, (g, w, h) => { g.lineCap = g.lineJoin = 'round'; g.fillStyle = bg; g.fillRect(0, 0, w, h); f(g); speck(g, w, h, 900, 0.1); }) });
+  /* 통통 쿠션을 알려 주는 그림: 0 토끼 · 1 사람 */
+  const jump = (cu, who) => mat({ roughness: 0.95, map: sheet(640, 448, (g, w, h) => {
+    g.lineCap = g.lineJoin = 'round'; g.fillStyle = '#fffdf3'; g.fillRect(0, 0, w, h);
+    for (const [c, s] of [['#e0524a', [[[66, 48], [122, 44]], [[96, 46], [97, 138], [74, 166], [44, 146]]]], ['#f0913e', [[[152, 46], [154, 136], [180, 166], [208, 136], [211, 44]]]], ['#4f9a56', [[[246, 166], [251, 48], [287, 116], [322, 44], [332, 166]]]], ['#3f78b5', [[[372, 168], [369, 48], [420, 50], [437, 82], [416, 113], [372, 114]]]], ['#8462b4', [[[484, 40], [479, 124]]]]]) for (const p of s) line(g, c, 21, p); dot(g, 477, 160, 13, '#8462b4');
+    rub(g, '#b98a5c', 0, 640, 416, 440, 32); poly(g, '#b07a4c', [[404, 312], [604, 308], [604, 342], [404, 344]]); for (const x of [414, 584]) line(g, '#8a5a3a', 15, [[x, 344], [x, 408]]); line(g, '#8a5a3a', 15, [[608, 236], [608, 408]]); poly(g, '#86b4d0', [[406, 282], [552, 280], [556, 312], [406, 314]]); egg(g, '#fdf6e0', 576, 290, 24, 16);
+    egg(g, cu, 122, 386, 84, 27); line(g, '#fff3d8', 5, [[52, 388], [122, 396], [192, 388]]);
+    g.setLineDash([17, 18]); g.beginPath(); g.moveTo(132, 344); g.quadraticCurveTo(205, 130, 438, 258); g.strokeStyle = '#e0524a'; g.lineWidth = 9; g.stroke(); g.setLineDash([]); line(g, '#e0524a', 11, [[404, 262], [446, 264], [434, 222]]);
+    for (const [x, y, a, b] of [[58, 346, 44, 322], [90, 334, 82, 308], [176, 336, 188, 312]]) line(g, '#f0913e', 8, [[x, y], [a, b]]); who(g); speck(g, w, h, 1200, 0.08);
+  }) });
+  const kid = g => {
+    const x = 268, y = 252; for (const s of [-1, 1]) { line(g, '#e9b78e', 9, [[x + s * 16, y + 34], [x + s * 46, y + 2]]); line(g, '#4a5270', 12, [[x + s * 8, y + 76], [x + s * 30, y + 104]]); } poly(g, '#ff4f7b', [[x - 18, y + 26], [x + 18, y + 26], [x + 23, y + 82], [x - 23, y + 82]]); egg(g, '#f3c9a2', x, y, 29, 29);
+    line(g, '#5b3d2e', 11, [[x - 24, y - 12], [x - 8, y - 27], [x + 10, y - 27], [x + 24, y - 12]]); for (const s of [-1, 1]) dot(g, x + s * 10, y - 1, 4, '#26222c'); line(g, '#c8483f', 4, [[x - 10, y + 10], [x, y + 16], [x + 10, y + 10]]);
+  };
+  const bunny = g => {
+    const x = 268, y = 262, c = '#f7f1e6'; for (const s of [-1, 1]) { egg(g, c, x + s * 12, y - 44, 9, 27, s * 0.2); egg(g, c, x + s * 30, y + 34, 17, 8, -s * 0.7); egg(g, c, x + s * 24, y + 80, 19, 10, s * 0.5); } egg(g, c, x, y + 48, 28, 36); egg(g, c, x, y, 29, 26);
+    for (const s of [-1, 1]) { dot(g, x + s * 10, y - 3, 4, '#26222c'); dot(g, x + s * 18, y + 7, 6, '#f0b0b0'); } dot(g, x, y + 5, 4, '#d9705f');
+  };
+  M.jump = [jump('#6cae8a', bunny), jump('#f07f5f', kid)]; M.masking = mat({ color: 0xefdf9f, roughness: 0.6 });
   M.pics = [
     page('#2d3866', g => { rub(g, '#46559a', 0, 512, 10, 350, 46); for (const [x, y, r] of [[60, 60, 17], [170, 120, 11], [430, 290, 16], [330, 50, 13], [90, 290, 12], [470, 150, 10]]) star(g, x, y, r, '#f4d35e'); egg(g, '#e89a5b', 410, 95, 46, 46); line(g, '#f3dfb0', 9, [[340, 118], [410, 108], [480, 74]]); poly(g, '#f0793f', [[215, 262], [250, 345], [268, 290], [290, 345], [318, 262]]); poly(g, '#d8483f', [[212, 190], [165, 268], [222, 258]]); poly(g, '#d8483f', [[318, 190], [366, 268], [308, 258]]); egg(g, '#f2efe6', 265, 170, 56, 108); poly(g, '#d8483f', [[222, 104], [265, 38], [308, 104]]); egg(g, '#7cc3e0', 265, 155, 25, 25); }),
     page('#fff8e4', g => { rub(g, '#79b657', 0, 512, 300, 356, 60); poly(g, '#9a6b4f', [[20, 300], [85, 150], [125, 150], [190, 300]]); for (const [x, y] of [[82, 130], [108, 100], [130, 122]]) egg(g, '#e8663f', x, y, 17, 14); egg(g, '#f3b73c', 452, 58, 34, 34); for (let i = 0; i < 6; i++) poly(g, '#f0a03c', [[232 + i * 34, 178 - Math.sin(i / 5 * PI) * 26], [248 + i * 34, 138 - Math.sin(i / 5 * PI) * 26], [264 + i * 34, 178 - Math.sin(i / 5 * PI) * 26]]); poly(g, '#5fa25a', [[400, 215], [490, 262], [395, 262]]); egg(g, '#5fa25a', 325, 222, 100, 58); poly(g, '#5fa25a', [[232, 215], [210, 110], [250, 100], [290, 190]]); egg(g, '#5fa25a', 205, 108, 46, 28); for (const x of [272, 320, 365]) poly(g, '#5fa25a', [[x, 262], [x, 318], [x + 28, 318], [x + 28, 262]]); dot(g, 196, 98, 6, '#26222c'); line(g, '#26222c', 4, [[166, 116], [184, 124], [206, 121]]); }),
@@ -111,8 +153,8 @@ function spines(z0, z1, y, max) { S(21.7, 23.3, y, y + max - 0.3, z0, z1); let z
 const globe = (m, r, x, y, z) => { put(new THREE.SphereGeometry(r, 32, 22), m, x, y + r, z); circ(x, z, r * 0.78, y, y + r * 1.86); };
 /* ── 짐상자 · 서랍 · 통통 쿠션 ── */
 function carton(x, z, w, d, h, y0 = 0, k = 0) {
-  if (!y0) zone('짐상자', x - w / 2, x + w / 2, z - d / 2, z + d / 2); const top = y0 + h; C(M.box[k], x, z, w, d, h, y0);
-  box(M.tape, x, top - 0.144, z, w + 0.02, 0.3, 0.28, false); box(M.dark, x, top, z, 0.024, 0.008, d, false);
+  if (!y0) zone('짐상자', x - w / 2, x + w / 2, z - d / 2, z + d / 2);
+  C(M.box[k], x, z, w, d, h, y0); box(M.lid[k], x, y0 + h - 0.172, z, w + 0.08, 0.36, d + 0.08);
 }
 /* 책상 서랍. 열린 것은 앞으로 2m 나오고 물건이 가득 차서 밟을 수 있다 */
 function drawer(z0, z1, a, b, open) {
@@ -129,6 +171,42 @@ function cushion(m, x, z) {
   for (const s of solids.slice(from)) Object.assign(s, { bounce: 15.6, boing() { p.at = now; } }); puffs.push(p);
 }
 const sway = t => { now = t; for (const p of puffs) { const u = Math.max(0, t - p.at); p.g.scale.y = 1 - 0.5 * Math.exp(-5 * u) * Math.cos(22 * u); } };
+/* 침대 틀에 윗부분만 테이프로 붙인 그림. 아래는 침대 밑을 가리며 늘어진다. t 는 기울기 */
+const poster = (k, x, y, z, ry, t) => place(x, y, z, ry, () => {
+  put(new THREE.PlaneGeometry(3.2, 2.24), M.jump[k], 0, 0, 0, false, 0, 0, t); put(new THREE.PlaneGeometry(3.2, 2.24), M.linen, 0, 0, -0.004, false, PI, 0, -t);
+  for (const a of [-1.2, 1.2]) put(new THREE.PlaneGeometry(0.27, 0.46), M.masking, a * Math.cos(t) - 1.12 * Math.sin(t), 1.12 * Math.cos(t) + a * Math.sin(t), 0.012, false, 0, 0, t + (a > 0 ? 0.12 : -0.1));
+});
+/* 침대 위 쿠션: 가운데가 볼록하고 귀퉁이가 뾰족하다 */
+function pad(k, x, z, ry) {
+  const n = 28, P = [], U = [], I = [], edge = [], rim = (u, v) => [1.5 * u * (1 - 0.1 * (1 - v * v) * u * u), 1.5 * v * (1 - 0.1 * (1 - u * u) * v * v)];
+  for (const s of [1, -1]) { const o = P.length / 3; for (let j = 0; j <= n; j++) for (let i = 0; i <= n; i++) { const u = i / n * 2 - 1, v = j / n * 2 - 1, q = rim(u, v), b = Math.max(0, (1 - u * u) * (1 - v * v)) ** 0.4; P.push(q[0], s > 0 ? 0.85 * b - 0.2 * Math.exp(-(u * u + v * v) * 40) : -0.45 * b, q[1]); U.push(i / n, j / n); if (i < n && j < n) { const a = o + j * (n + 1) + i, c = a + n + 1; if (s > 0) I.push(a, c, a + 1, a + 1, c, c + 1); else I.push(a, a + 1, c, a + 1, c + 1, c); } } }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.setIndex(I); g.computeVertexNormals();
+  for (const [a, b, c, d] of [[-1, -1, 1, -1], [1, -1, 1, 1], [1, 1, -1, 1], [-1, 1, -1, -1]]) for (let i = 0; i < 14; i++) { const q = rim(a + (c - a) * i / 14, b + (d - b) * i / 14); edge.push(new V3(q[0], 0, q[1])); }
+  S(x - 1.25, x + 1.25, 5.6, 6.85, z - 1.25, z + 1.25);
+  place(x, 6.05, z, ry, () => { put(g, M.cush[k], 0, 0, 0); put(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(edge, true), 220, 0.055, 8, true), M.trim[k], 0, 0, 0); put(new THREE.SphereGeometry(0.15, 20, 14).scale(1, 0.6, 1), M.trim[k], 0, 0.66, 0); });
+}
+/* 침대 옆 캐리어와 손가방. 캐리어 윗면(4.6m)은 침대에서 내려설 수 있다 */
+function luggage() {
+  const slab = (w, h, r, d, b) => {
+    const s = new THREE.Shape(), p = w / 2 - b, q = h / 2 - b; s.moveTo(-p + r, -q); s.lineTo(p - r, -q); s.quadraticCurveTo(p, -q, p, -q + r); s.lineTo(p, q - r); s.quadraticCurveTo(p, q, p - r, q); s.lineTo(-p + r, q); s.quadraticCurveTo(-p, q, -p, q - r); s.lineTo(-p, -q + r); s.quadraticCurveTo(-p, -q, -p + r, -q);
+    return new THREE.ExtrudeGeometry(s, { depth: d - b * 2, bevelEnabled: true, bevelThickness: b, bevelSize: b, bevelSegments: 5, curveSegments: 14 }).translate(0, 0, b - d / 2);
+  };
+  const puffy = (a, b, c, k, l) => { const g = new THREE.SphereGeometry(1, 48, 28), p = g.attributes.position, f = (v, e) => Math.sign(v) * Math.abs(v) ** e; for (let i = 0; i < p.count; i++) p.setXYZ(i, f(p.getX(i), k) * a, f(p.getY(i), l) * b, f(p.getZ(i), k) * c); g.computeVertexNormals(); return g; };
+  const loop = (r, t, arc = PI) => new THREE.TorusGeometry(r, t, 12, 36, arc);
+  zone('캐리어', -6.9, -3.1, -11.4, -9.2); S(-6.72, -3.28, 0, 4.6, -11.27, -9.33);
+  place(-5, 0, -10.3, -0.06, () => {
+    put(slab(3.5, 4.2, 0.45, 1.9, 0.2), M.mint, 0, 2.5, 0); put(slab(3.56, 4.26, 0.47, 0.1, 0.02), M.black, 0, 2.5, 0); for (const s of [-1, 1]) for (let i = -2; i <= 2; i++) put(slab(0.2, 3.4, 0.06, 0.08, 0.03), M.mint2, i * 0.6, 2.5, s * 0.96);
+    for (const x of [-1.35, 1.35]) for (const z of [-0.62, 0.62]) { put(new THREE.CylinderGeometry(0.2, 0.2, 0.16, 20).rotateZ(Q), M.black, x, 0.2, z); box(M.metal, x, 0.34, z, 0.28, 0.24, 0.24); }
+    for (const x of [-0.7, 0.7]) bar(M.metal, [x, 4.55, -0.6], [x, 6.35, -0.6], 0.07); put(slab(1.75, 0.28, 0.07, 0.3, 0.06), M.black, 0, 6.4, -0.6); put(loop(0.5, 0.09).scale(1, 0.62, 1), M.black, 0, 4.55, 0.25); put(loop(0.5, 0.09).scale(1, 0.55, 1), M.black, 1.74, 2.7, 0, true, 0, 0, -Q);
+    [[1.05, -0.85, 3.5, 0.2], [1.2, 0.75, 2.2, -0.25], [0.95, -0.6, 1.35, -0.1]].forEach(([s, x, y, a], i) => put(new THREE.PlaneGeometry(s, s), M.badge[i], x, y, 1.012, false, 0, 0, a));
+    bar(M.black, [0.5, 4.5, 0.98], [0.54, 4.15, 1.03], 0.02); put(slab(0.42, 0.68, 0.08, 0.06, 0.015), M.linen, 0.59, 3.85, 1.05, true, 0, 0, 0.18);
+  });
+  zone('손가방', -10.68, -7.02, -11.38, -9.32); S(-10.5, -7.2, 0, 1.5, -11.1, -9.6);
+  place(-8.85, 0, -10.35, 0.1, () => {
+    put(puffy(1.75, 0.78, 0.85, 0.55, 0.75), M.duf, 0, 0.78, 0); for (const x of [-0.75, 0.75]) put(loop(0.8, 0.06, 2 * PI).scale(1.06, 1, 1), M.strap, x, 0.8, 0, true, Q);
+    for (const s of [-1, 1]) put(loop(0.75, 0.055).scale(1, 0.75, 1), M.strap, 0, 1.42, s * 0.22, true, 0, s * 0.45); box(M.black, 0, 1.55, 0, 2.7, 0.03, 0.06, false); put(puffy(0.6, 0.32, 0.12, 0.4, 0.5), M.duf2, 0, 0.72, 0.82);
+  });
+}
 /* ── 가구 ── */
 function bed() {
   zone('침대', -24.5, -0.5, -24.5, -11.5); for (const x of [-24, -1]) for (const z of [-24, -12]) C(M.oak, x, z, 0.9, 0.9, 2.6);
@@ -136,8 +214,10 @@ function bed() {
   S(-23.85, -1.1, 3.4, 5.4, -24.3, -11.6); put(rbox(22.7, 2, 12.7, 0.3), M.linen, -12.48, 4.4, -17.95); S(-17, -1.1, 5.4, 5.6, -24.3, -11.6); box(M.quilt, -9.05, 5.5, -17.95, 15.9, 0.2, 12.74); box(M.quilt, -9.05, 4.75, -11.54, 15.9, 1.7, 0.08); box(M.linen, -16.6, 5.63, -17.95, 1.3, 0.1, 12.74);
   for (const z of [-21.2, -15]) { S(-23.2, -20, 5.4, 6.5, z - 2.5, z + 2.5); put(rbox(3.4, 1.15, 5.2, 0.5), M.pillow, -21.6, 5.95, z); }
   /* 이불 위의 쿠션들 */
-  for (const [x, z, m] of [[-12.5, -20.5, M.tRed], [-5, -15.2, M.tYel], [-4.2, -22, M.tBlue]]) { S(x - 1.3, x + 1.3, 5.6, 6.9, z - 1.3, z + 1.3); put(rbox(2.8, 1.35, 2.8, 0.55), m, x, 6.26, z); ball(M.gold, 0.14, x, 6.95, z); }
+  pad(0, -12.5, -20.5, 0.35); pad(1, -5, -15.2, -0.3); pad(2, -4.2, -22, 0.2);
   cushion(M.puff1, 1.15, -16.9); cushion(M.puff2, -17.3, -9.7);
+  poster(0, -17.3, 1.98, -11.46, 0, 0.03); poster(1, -0.46, 1.98, -16.9, Q, -0.03);
+  luggage();
   for (const [x, z, w, d, h] of [[-8, -20, 4, 3, 1.7], [-16.5, -16.5, 3.4, 2.6, 1.5], [-4, -22.8, 2.8, 2, 1.2]]) { C(M.card, x, z, w, d, h); box(M.white, x, h - 0.25, z, w + 0.1, 0.4, d + 0.1); }
   /* 협탁 */
   zone('협탁', -24.5, -19.5, -11.3, -6.9); B(M.white, -24.5, -19.5, 0, 5.2, -11.3, -6.9); B(M.oak, -24.6, -19.4, 5.2, 5.4, -11.35, -6.85); for (const y of [1.5, 3.8]) { box(M.oak, -19.46, y, -9.1, 0.1, 1.9, 3.7); ball(M.gold, 0.2, -19.3, y, -9.1); }
