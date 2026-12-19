@@ -59,6 +59,7 @@ function dress() {
     model.add(limb([0.02, -0.12, 0.15], [0.13, -0.27, 0.46], 0.042, sleeve), limb([-0.03, -0.065, -0.15], [-0.24, -0.27, 0.2], 0.042, sleeve));
   }
   muzzle = new THREE.Object3D(); muzzle.position.set(...VIEW[gun.kind].tip); model.add(muzzle);
+  model.position.copy(VIEW[gun.kind].hip);
 }
 export function buildGun(camera, c) { cam = camera; color = c; dress(); }
 export function setGun(kind) {

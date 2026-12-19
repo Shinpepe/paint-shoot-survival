@@ -1,12 +1,13 @@
 import * as THREE from 'three';
 import { SOLIDS, SPAWNS } from './solids.js';
+import { MAP_LIST } from './net.js';
 import { buildCity } from './city.js';
 import { buildSlum } from './slum.js';
 import { glowPaint, clearPaint } from './paint.js';
 import { SPOTS, moveTargets } from './target.js';
+import { buildPark } from './park.js';
 /* 맵 바꿔 끼우기. 맵마다 처음 고를 때 한 번만 만든다 */
-export const MAPS = { city: '낮 도심지', slum: '밤 뒷골목' };
-const BUILD = { city: buildCity, slum: buildSlum };
+const BUILD = { city: buildCity, slum: buildSlum, park: buildPark };
 export const world = { kind: '', night: false };
 const made = {}; let scene, renderer, mixed = null;
 const swap = (a, b) => a.splice(0, a.length, ...b);
@@ -21,7 +22,10 @@ export function setMap(kind, round) {
     const m = made[kind] || make(kind), { background, environment, environmentIntensity, fog } = m.root;
     for (const k in made) made[k].root.visible = k === kind;
     swap(SOLIDS, m.solids); swap(SPAWNS, m.spawns); swap(SPOTS, m.spots); Object.assign(scene, { background, environment, environmentIntensity, fog });
-    world.kind = kind; world.night = kind === 'slum'; glowPaint(world.night); clearPaint(); moveTargets();
+    world.kind = kind; world.night = MAP_LIST[kind].night; glowPaint(world.night); clearPaint(); moveTargets();
   }
   mixMap(round); return changed;
 }
+
+/* 맵에서 움직이는 것 */
+export function tickMap(t) { const m = made[world.kind]; if (m && m.tick) m.tick(t); }

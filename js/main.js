@@ -1,12 +1,12 @@
 import * as THREE from 'three';
 import { SPAWNS } from './solids.js';
-import { MAPS, buildWorld, setMap, mixMap } from './maps.js';
 import { me, T, look, spawnMe, updatePlayer } from './player.js';
 import { buildPaint, updatePaint, spawnShot } from './paint.js';
 import { GUN, gun, buildGun, updateGun, spreadNow, setGun, setGunColor, showGun, scoped } from './gun.js';
 import { buildTargets, targetList, updateTargets, showTargets } from './target.js';
 import { buildCrew, updateCrew, crewTargets, crewSpots, crewDown, crewReset, crewHide } from './crew.js';
-import { N, GOAL, COLORS, hooks, player, colorOf, newCode, netOpen, netLeave, startMatch, setRule, sendShot, sendSnap, setStage } from './net.js';
+import { buildWorld, setMap, mixMap, tickMap } from './maps.js';
+import { N, GOAL, COLORS, GUN_LIST, MAP_LIST, hooks, player, colorOf, newCode, netOpen, netLeave, startMatch, stopMatch, setRule, sendShot, sendSnap, setStage } from './net.js';
 import { wake, play, playAt, ear } from './sound.js';
 import { LOBBY, SHOW, buildLobby, updateLobby, lobbyCam } from './lobby.js';
 import { LEAN } from './actor.js';
@@ -34,6 +34,7 @@ buildLobby(scene); buildPodium(scene); showTargets(false);
 function respawn(i) {
   if (i === undefined) { const foes = crewSpots(); let top = -1; SPAWNS.forEach(([x, z], k) => { const d = (foes.length ? Math.min(...foes.map(f => Math.hypot(f.x - x, f.z - z))) : 0) + Math.random() * 5; if (d > top) { top = d; i = k; } }); }
   spawnMe(i); me.down = 0; me.crouched = false; me.eye = 1.6; gun.ammo = GUN.mag; gun.reloadT = 0; gun.bloom = 0;
+  camera.position.set(me.pos.x, me.pos.y + me.eye, me.pos.z); camera.rotation.set(0, me.yaw, 0);
 }
 function feed(text) { const d = document.createElement('div'); d.textContent = text; $('#feed').append(d); setTimeout(() => d.remove(), 5000); }
 const nameOf = id => (player(id) || { name: '누군가' }).name;
@@ -42,6 +43,7 @@ gun.onShot = (p, v, o) => { if (multi()) sendShot(p, v, o); };
 
 hooks.change = ui;
 hooks.begin = () => { crewReset(); if (me.in) respawn((player(N.self) || { slot: 0 }).slot); feed(`시작! 먼저 ${GOAL}점`); play('click'); };
+hooks.stop = () => { feed('방장이 게임을 중단했습니다'); play('click'); };
 hooks.kill = d => {
   lastKill = d; feed(`${nameOf(d.by)} → ${nameOf(d.to)}`);
   if (d.to !== N.self) { crewDown(d.to); return; }
@@ -55,6 +57,10 @@ hooks.left = msg => { quit(); N.err = msg; ui(); };
 const cv = renderer.domElement, locked = () => document.pointerLockElement === cv;
 function quit() { netLeave(); stage = 'pick'; me.in = false; showTargets(false); if (locked()) document.exitPointerLock(); ui(); }
 const el = (tag, text, cls) => { const e = document.createElement(tag); if (text) e.textContent = text; if (cls) e.className = cls; return e; };
+const picks = (list, key) => Object.entries(list).map(([k, v]) => { const b = el('button', v.name); b.dataset[key] = k; return b; });
+$('#guns').append(...picks(GUN_LIST, 'gun'));
+$('#maps').append(...picks(MAP_LIST, 'map'));
+$('#rGuns').append(...picks(GUN_LIST, 'gun'), ...picks(MAP_LIST, 'map'));
 const css = c => '#' + c.toString(16).padStart(6, '0');
 /* 방 명단: 네 자리를 색과 함께 보여 준다 */
 function roster() {
@@ -84,10 +90,12 @@ function ui() {
   $('#menu').style.display = locked() || fin.on ? 'none' : ''; $('#pick').style.display = stage === 'pick' ? '' : 'none'; $('#room').style.display = stage === 'pick' ? 'none' : '';
   $('#codeT').textContent = m ? N.code : '혼자 연습'; $('#bLink').style.display = m ? '' : 'none'; $('#list').replaceChildren(...roster());
   $('#bStart').style.display = host ? '' : 'none'; $('#bStart').className = first ? 'p' : ''; $('#bStart').textContent = N.phase === 'warm' ? '게임 시작' : '다시 시작';
+  $('#bStop').style.display = host && N.phase === 'play' ? '' : 'none';
   $('#bPlay').className = first ? '' : 'p'; $('#bPlay').disabled = m && !player(N.self); $('#bPlay').textContent = me.in ? '계속하기' : m && N.phase === 'warm' ? '몸풀기' : '들어가기';
   document.querySelectorAll('[data-gun],[data-map]').forEach(b => { const on = b.dataset.gun ? b.dataset.gun === N.gun : b.dataset.map === N.map; b.className = on ? 'on' : ''; b.setAttribute('aria-pressed', on); b.disabled = m && (!host || N.phase === 'play'); });
-  if (setMap(N.map, N.round) && me.in) { respawn(); if (!fin.on) feed(`${MAPS[N.map]} 맵으로 바뀌었습니다`); }
-  if (m && me.in && !fin.on && gun.kind !== N.gun) feed(`${RULE[N.gun]}으로 바뀌었습니다`);
+  if (setMap(N.map, N.round) && me.in) { respawn(); if (!m) updateTargets(0); if (!fin.on) feed(`${MAP_LIST[N.map].name} 맵으로 바뀌었습니다`); }
+  if (gun.kind !== N.gun) camera.fov = FOV;
+  if (m && me.in && !fin.on && gun.kind !== N.gun) feed(`${GUN_LIST[N.gun].rule}으로 바뀌었습니다`);
   $('#note').textContent = N.err; gun.by = N.self; setGun(N.gun); setGunColor(m ? colorOf(N.self) : COLORS[0]);
   $('#board').replaceChildren(...(m && me.in ? N.ps : []).map(p => { const s = el('span', `${p.name} ${p.score}`, p.id === N.self ? 'me' : ''); s.style.background = css(COLORS[p.slot]); return s; }));
 }
@@ -104,6 +112,7 @@ $('#bHost').onclick = () => { stage = 'room'; netOpen('host', newCode(), myName(
 $('#bJoin').onclick = () => { const c = $('#code').value.trim().toUpperCase(); if (c.length !== 5) { $('#note').textContent = '초대 코드 5자리를 넣으세요'; return; } stage = 'room'; netOpen('guest', c, myName()); };
 $('#code').onkeydown = e => { if (e.key === 'Enter') $('#bJoin').click(); };
 $('#bQuit').onclick = quit; $('#bStart').onclick = () => { startMatch(); $('#bPlay').click(); };
+$('#bStop').onclick = stopMatch;
 $('#bLink').onclick = () => { const u = location.origin + location.pathname + '?code=' + N.code; if (navigator.clipboard) navigator.clipboard.writeText(u).then(() => { $('#note').textContent = '링크를 복사했습니다'; }).catch(() => prompt('복사해서 보내세요', u)); else prompt('복사해서 보내세요', u); };
 $('#bPlay').onclick = () => { wake(); const p = cv.requestPointerLock(); if (p && p.catch) p.catch(() => { $('#note').textContent = '잠시 뒤 다시 시도해주세요'; }); };
 
@@ -118,13 +127,12 @@ addEventListener('mousedown', e => { if (!locked()) return; if (e.button === 0) 
 addEventListener('mouseup', e => { if (e.button === 0) input.fire = false; if (e.button === 2) input.aim = false; });
 addEventListener('mousemove', e => { if (locked() && me.down <= 0 && Math.abs(e.movementX) < 400 && Math.abs(e.movementY) < 400) look(e.movementX, e.movementY, camera.fov / FOV); });
 
-const RULE = { rifle: '소총전', pistol: '권총전', sniper: '저격전' };
 function hud() {
   const up = me.in && me.down <= 0 && !fin.on, m = multi();
   $('#cross').style.setProperty('--g', Math.max(3, Math.tan(spreadNow()) / Math.tan(camera.fov * Math.PI / 360) * innerHeight / 2) + 'px');
   $('#cross').style.opacity = up && !GUN.scope ? 1 - gun.aim * 0.5 : 0; $('#scope').style.opacity = up && scoped() ? 1 : 0; $('#mark').style.opacity = markT > 0 ? 1 : 0;
   $('#ammo').textContent = !up ? '' : gun.reloadT > 0 ? '재장전' : `${gun.ammo} / ${GUN.mag}`;
-  $('#score').textContent = !me.in ? '' : m ? (N.phase === 'end' ? `${nameOf(N.win)} 승리!${N.mode === 'host' ? ' Enter를 누르면 다시 시작합니다' : ''}` : N.phase === 'warm' ? (N.mode === 'host' ? '몸풀기 중. Enter를 누르면 시작합니다' : '몸풀기 중. 방장이 곧 게임을 시작합니다') : `${RULE[N.gun]}, 먼저 ${GOAL}점을 얻으면 승리합니다`)
+  $('#score').textContent = !me.in ? '' : m ? (N.phase === 'end' ? `${nameOf(N.win)} 승리!${N.mode === 'host' ? ' Enter를 누르면 다시 시작합니다' : ''}` : N.phase === 'warm' ? (N.mode === 'host' ? '몸풀기 중. Enter를 누르면 시작합니다' : '몸풀기 중. 방장이 곧 게임을 시작합니다') : `${GUN_LIST[N.gun].rule}, 먼저 ${GOAL}점을 얻으면 승리합니다`)
     : run.done ? `기록 ${run.t.toFixed(1)}초 / 최고 ${run.best.toFixed(1)}초. T를 누르면 다시` : `${run.n} / ${GOAL}   ${run.t.toFixed(1)}초`;
   $('#big').textContent = me.in && me.down > 0 && !fin.on ? `탈락! ${killer}에게 맞았습니다\n${Math.ceil(me.down)}` : '';
 }
@@ -134,6 +142,7 @@ function loop(now) {
   requestAnimationFrame(loop);
   const dt = Math.max(0, Math.min(0.05, (now - last) / 1000)), m = multi(); last = now; time += dt;
   updateLobby(lineup(), dt, time);
+  tickMap(time);
   if (!me.in) lobbyCam(camera, time);
   else if (fin.on) { fin.t += dt; if (fin.t > 2 && !fin.show) result(); if (fin.show) { updatePodium(dt); podiumCam(camera); podiumTags(camera, $('#rTags').children); $('#result').classList.toggle('go', podiumTime() > 1.6); } }
   else if (locked() || m) {
