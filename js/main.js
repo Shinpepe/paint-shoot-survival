@@ -6,7 +6,7 @@ import { GUN, gun, buildGun, updateGun, spreadNow, setGun, setGunColor, showGun,
 import { buildTargets, targetList, updateTargets, showTargets } from './target.js';
 import { buildCrew, updateCrew, crewTargets, crewSpots, crewDown, crewReset, crewHide } from './crew.js';
 import { buildWorld, setMap, mixMap, tickMap } from './maps.js';
-import { N, GOAL, COLORS, GUN_LIST, MAP_LIST, hooks, player, colorOf, newCode, netOpen, netLeave, startMatch, stopMatch, setRule, sendShot, sendSnap, setStage } from './net.js';
+import { N, GOAL, COLORS, GUN_LIST, MAP_LIST, hooks, player, colorOf, newCode, netOpen, netLeave, startMatch, stopMatch, setRule, sendShot, sendSnap, setStage, clock } from './net.js';
 import { wake, play, playAt, ear } from './sound.js';
 import { LOBBY, SHOW, buildLobby, updateLobby, lobbyCam } from './lobby.js';
 import { LEAN } from './actor.js';
@@ -137,12 +137,13 @@ function hud() {
   $('#big').textContent = me.in && me.down > 0 && !fin.on ? `탈락! ${killer}에게 맞았습니다\n${Math.ceil(me.down)}` : '';
 }
 const myBox = { id: '', box: {}, hit() { play('splat', 0.8); } };
-let last = performance.now(), time = 0;
+let last = performance.now(), time = 0, soloT = 0;
 function loop(now) {
   requestAnimationFrame(loop);
   const dt = Math.max(0, Math.min(0.05, (now - last) / 1000)), m = multi(); last = now; time += dt;
   updateLobby(lineup(), dt, time);
-  tickMap(time);
+  if (locked() || !me.in) soloT += dt;
+  tickMap(m ? clock() : soloT);
   if (!me.in) lobbyCam(camera, time);
   else if (fin.on) { fin.t += dt; if (fin.t > 2 && !fin.show) result(); if (fin.show) { updatePodium(dt); podiumCam(camera); podiumTags(camera, $('#rTags').children); $('#result').classList.toggle('go', podiumTime() > 1.6); } }
   else if (locked() || m) {

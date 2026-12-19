@@ -46,7 +46,7 @@ export function makeActor(color, name, kind = 'rifle') {
 /* S: { x, y, z, yaw, pitch, crouch, ground, run, down 남은 탈락 시간, safe 무적 }. 발이 땅에 닿는 순간 true */
 export function poseActor(A, S, dt) {
   const lerp = (a, b, s) => a + (b - a) * Math.min(1, dt * s); A.k = lerp(A.k, S.crouch ? 1 : 0, 12);
-  const dx = A.x === null ? 0 : S.x - A.x, dz = A.x === null ? 0 : S.z - A.z, d = Math.hypot(dx, dz), ok = d < 2; A.x = S.x; A.z = S.z;
+  const dx = A.x === null ? 0 : S.x - A.x - (S.mx || 0), dz = A.x === null ? 0 : S.z - A.z - (S.mz || 0), d = Math.hypot(dx, dz), ok = d < 2; A.x = S.x; A.z = S.z;
   A.v = lerp(A.v, ok && dt > 0 ? d / dt : 0, 10); const back = -Math.sin(S.yaw) * dx - Math.cos(S.yaw) * dz < -1e-4 ? -1 : 1, was = Math.floor(A.ph / Math.PI);
   if (ok && S.ground) A.ph += d * 3.3;
   A.s = lerp(A.s, S.aim ? 1 : 0, 12);

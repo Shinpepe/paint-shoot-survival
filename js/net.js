@@ -1,6 +1,6 @@
 /* 방 연결 (P2P). 방장이 명단·점수를 맡고, 맞았는지는 쏜 사람 화면에서 정한다.
    hello 들어가도 될까 · state 명단과 점수 · nope 거절 · snap 몸(초당 25번) · shot 쏜 탄 · hit 맞혔다(→방장) · kill 탈락(방장→모두) */
-const APP = 'paint-shoot-v1', V = 5, MAX = 4, HZ = 25, DELAY = 100, DOWN = 3000, SAFE = 1500;
+const APP = 'paint-shoot-v1', V = 6, MAX = 4, HZ = 25, DELAY = 100, DOWN = 3000, SAFE = 1500;
 export const GOAL = 10, COLORS = [0xff4f7b, 0x2f9bff, 0xffa81f, 0x35c46a];
 export const GUN_LIST = {
   rifle: { name: '소총', rule: '소총전' },
@@ -12,7 +12,7 @@ export const MAP_LIST = {
   slum: { name: '밤 뒷골목', night: true },
   park: { name: '노을 놀이공원', night: false },
 };
-export const N = { mode: 'solo', gun: 'rifle', map: 'city', code: '', name: '', room: null, act: null, self: 'me', host: null, err: '', ps: [], phase: 'warm', win: null, round: 0, gen: 0, peers: new Map(), sendT: 0 };
+export const N = { mode: 'solo', gun: 'rifle', map: 'city', code: '', name: '', room: null, act: null, self: 'me', host: null, err: '', ps: [], phase: 'warm', win: null, round: 0, gen: 0, peers: new Map(), sendT: 0, skew: null };
 /* main.js 가 채운다 */
 export const hooks = { change() {}, begin() {}, stop() {}, kill() {}, shot() {}, left() {} };
 const dead = new Map(), ABC = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
@@ -21,10 +21,13 @@ const nm = s => (typeof s === 'string' ? [...s.trim()].slice(0, 8).join('') : ''
 export const newCode = () => Array.from({ length: 5 }, () => ABC[Math.floor(Math.random() * ABC.length)]).join('');
 export const player = id => N.ps.find(p => p.id === id);
 export const colorOf = id => COLORS[(player(id) || { slot: 0 }).slot];
+/* 모두가 함께 보는 시계(초): 방장의 시계에 맞춘다 */
+export const clock = () => (performance.now() - (N.skew || 0)) / 1000;
+function sync(t) { if (!fin(t)) return; const off = performance.now() - t; N.skew = N.skew === null || off < N.skew ? off : N.skew + (off - N.skew) * 0.002; }
 
 export function netLeave() {
   N.gen++; if (N.room) { try { N.room.leave(); } catch (e) {} }
-  Object.assign(N, { mode: 'solo', code: '', room: null, act: null, self: 'me', host: null, err: '', ps: [], phase: 'warm', win: null }); N.peers.clear(); dead.clear();
+  Object.assign(N, { mode: 'solo', code: '', room: null, act: null, self: 'me', host: null, err: '', ps: [], phase: 'warm', win: null, skew: null }); N.peers.clear(); dead.clear();
 }
 export async function netOpen(mode, code, name) {
   netLeave(); const gen = N.gen; Object.assign(N, { mode, code, name: nm(name) }); hooks.change();
@@ -51,6 +54,7 @@ export async function netOpen(mode, code, name) {
   A.nope.get(d => { if (!host && !N.host) hooks.left(String(d && d.why || '들어갈 수 없습니다').slice(0, 40)); });
   A.state.get((d, id) => {
     if (host || (N.host && N.host !== id) || !d || !Array.isArray(d.ps)) return;
+    sync(d.t);
     const stop = N.phase === 'play' && d.phase === 'warm';
     const go = d.phase === 'play' && (N.phase !== 'play' || d.round !== N.round) && N.host; N.host = id;
     N.gun = Object.hasOwn(GUN_LIST, d.gun) ? d.gun : 'rifle';
@@ -58,14 +62,14 @@ export async function netOpen(mode, code, name) {
     N.ps = d.ps.slice(0, MAX).map(p => ({ id: String(p.id), name: nm(p.name), slot: (p.slot | 0) % 4, score: p.score | 0, out: p.out | 0, at: p.at | 0 })); N.phase = d.phase; N.win = d.win; N.round = d.round; N.err = '';
     hooks.change(); if (go) hooks.begin(); if (stop) hooks.stop();
   });
-  A.snap.get((d, id) => gotSnap(d, id));
+  A.snap.get((d, id) => { if (!host && id === N.host && d) sync(d.t); gotSnap(d, id); });
   A.shot.get((d, id) => { if (player(id) && d && [d.p, d.v, d.o].every(a => Array.isArray(a) && a.length === 3 && a.every(fin)) && Math.hypot(...d.v) < 200) hooks.shot(d, id); });
   A.hit.get((d, id) => { if (host && d) judge(id, d.to); });
   A.kill.get((d, id) => { if (!host && id === N.host && d) hooks.kill(d); });
   hooks.change();
   if (!host) setTimeout(() => { if (gen === N.gen && !N.host) { N.err = '방을 찾지 못했습니다. 코드를 확인해주세요'; hooks.change(); } }, 15000);
 }
-function share() { N.act.state.send({ ps: N.ps, phase: N.phase, win: N.win, round: N.round, gun: N.gun, map: N.map }); hooks.change(); }
+function share() { N.act.state.send({ t: Math.round(performance.now()), ps: N.ps, phase: N.phase, win: N.win, round: N.round, gun: N.gun, map: N.map }); hooks.change(); }
 /* 총 고르기: 방장과 혼자 연습만, 게임 중에는 못 바꾼다 */
 export function setRule(k) { if (N.mode === 'guest' || (N.mode === 'host' && N.phase === 'play')) return; N.gun = k; if (N.act) share(); else hooks.change(); }
 export function setStage(k) { if (N.mode === 'guest' || (N.mode === 'host' && N.phase === 'play')) return; N.map = k; if (N.act) share(); else hooks.change(); }

@@ -138,9 +138,10 @@ function carousel() {
   for (let i = 0; i < 12; i++) { const a = i * PI / 6, r = i % 2 ? 3.95 : 2.55, x = Math.cos(a) * r, z = Z + Math.sin(a) * r, y = 1.28 + (i % 3) * 0.14, p = 0.22 * Math.abs(Math.cos(a)) + 0.66 * Math.abs(Math.sin(a)), q = 0.22 * Math.abs(Math.sin(a)) + 0.66 * Math.abs(Math.cos(a)); S(x - p, x + p, y - 0.55, y + 0.6, z - q, z + q); }
   S(-0.95, 0.95, 0.3, 4.5, Z - 0.95, Z + 0.95); circ(0, Z, 5.6, 4.45, 5); circ(0, Z, 4, 5, 5.8); circ(0, Z, 2, 5.8, 6.8); for (let i = 0; i < 40; i++) { const a = i / 40 * 2 * PI; bulb(Math.cos(a) * 5.68, 4.5, Z + Math.sin(a) * 5.68); } lamp(0, 3.6, Z, 0xffca85, 26, 13); return g;
 }
-export const WHEEL = { x: -18, y: 8.75, z: -20, r: 6.2, n: 8 };
+export const WHEEL = { x: -18, y: 8.8, z: -20, r: 6.2, n: 8, lap: 40 };
 function ferris() {
   const { x, y, z, r, n } = WHEEL, paint = [M.cViolet, M.cTeal, M.cPlum, M.cNavy]; zone('대관람차', x - r - 1.1, x + r + 1.1, z - 2.5, z + 2.5);
+  tube(M.gold, 0.62, 0.62, 0.02, x, 0.31, z);
   B(M.stone, x - 4.5, x + 4.5, 0, 0.3, z - 2.4, z + 2.4); for (const t of [-1, 1]) { for (const s of [-1, 1]) leg(M.white, [x + s * 3.6, 0.3, z + t * 2.1], [x, y, z + t * 1.7], 0.18); bar(M.gold, [x - 2, 4.05, z + t * 1.92], [x + 2, 4.05, z + t * 1.92], 0.07); }
   bar(M.gold, [x, y, z - 1.95], [x, y, z + 1.95], 0.28); for (const t of [-1, 1]) put(new THREE.CylinderGeometry(0.75, 0.75, 0.12, 8).rotateX(Q), M.gold, x, y, z + t * 1.98);
   const wheel = ride(x, y, z, () => {
@@ -149,11 +150,12 @@ function ferris() {
   });
   /* 관람차 칸: 원점 = 매달린 축. 동서 쪽이 열려 있다 */
   const pods = []; for (let i = 0; i < n; i++) {
-    const a = i / n * 2 * PI, px = x + Math.cos(a) * r, py = y + Math.sin(a) * r, m = paint[i % 4];
+    const a = i / n * 2 * PI, px = x + Math.cos(a) * r, py = y + Math.sin(a) * r, m = paint[i % 4], move = new V3(), from = solids.length;
     pods.push(ride(px, py, z, () => {
       box(M.wood, 0, -2.21, 0, 2, 0.12, 1.9); for (const s of [-1, 1]) { put(rbox(2, 0.42, 0.07, 0.03), m, 0, -1.94, s * 0.91); box(M.gold, 0, -1.72, s * 0.91, 2.04, 0.05, 0.09); put(new THREE.CircleGeometry(0.14, 20), M.gold, 0, -1.94, s * 0.95, false, s > 0 ? 0 : PI); for (const t of [-1, 1]) bar(M.white, [s * 0.95, -2.15, t * 0.9], [s * 0.95, -0.25, t * 0.9], 0.03); }
       put(rbox(2.16, 0.1, 2.04, 0.04), M.white, 0, -0.24, 0); cone(m, 1.45, 0.5, 0, 0.06, 0, 1, 4, PI / 4); ball(M.gold, 0.1, 0, 0.36, 0);
     })); S(px - 1, px + 1, py - 2.27, py - 2.15, z - 0.95, z + 0.95); for (const s of [-1, 1]) S(px - 1, px + 1, py - 2.15, py - 1.72, z + s * 0.91 - 0.04, z + s * 0.91 + 0.04); S(px - 1.05, px + 1.05, py - 0.3, py + 0.2, z - 1, z + 1);
+    const boxes = solids.slice(from); boxes.forEach(s => { s.move = move; }); Object.assign(pods[i].userData, { a, move, boxes });
   }
   rails('x', -23, -19.6, -16.3); rails('x', -16.4, -13, -16.3); sign('대관람차', '#5b4c94', 2.4, 0.6, -21.3, 1.75, -16.3, 0); return { wheel, pods };
 }
@@ -225,7 +227,7 @@ function rails(ax, a, b, at) {
 }
 function house(x, z, w, d, h, m, awn, face, name, c) {
   const e = face === Q ? [0, 1, 0, 0] : face === -Q ? [1, 0, 0, 0] : face === PI ? [0, 0, 1, 0] : [0, 0, 0, 1]; zone(name, x - w / 2 - e[0], x + w / 2 + e[1], z - d / 2 - e[2], z + d / 2 + e[3]);
-  S(x - w / 2, x + w / 2, 0, h, z - d / 2, z + d / 2); S(x - w / 2 - 0.15, x + w / 2 + 0.15, h - 0.15, h + 0.12, z - d / 2 - 0.15, z + d / 2 + 0.15); box(m, x, h / 2, z, w, h, d); box(M.stone, x, 0.19, z, w + 0.08, 0.38, d + 0.08); put(rbox(w + 0.3, 0.27, d + 0.3, 0.06), M.white, x, h - 0.015, z); box(M.roof, x, h + 0.07, z, w - 0.1, 0.1, d - 0.1);
+  S(x - w / 2, x + w / 2, 0, h, z - d / 2, z + d / 2); S(x - w / 2 - 0.15, x + w / 2 + 0.15, h - 0.15, h + 0.12, z - d / 2 - 0.15, z + d / 2 + 0.15); box(m, x, h / 2, z, w, h, d); box(M.stone, x, 0.19, z, w + 0.08, 0.38, d + 0.08); put(rbox(w + 0.3, 0.25, d + 0.3, 0.06), M.white, x, h - 0.025, z); box(M.roof, x, h + 0.07, z, w - 0.1, 0.1, d - 0.1);
   for (const [ry, W, D] of [[0, w, d], [PI, w, d], [Q, d, w], [-Q, d, w]]) place(x, 0, z, ry, () => {
     const f = D / 2, n = Math.max(1, Math.floor(W / 2)), win = (u, y) => { put(new THREE.PlaneGeometry(0.9, 1.1), M.win, u, y, f + 0.016, false); for (const s of [-1, 1]) { box(M.white, u + s * 0.49, y, f + 0.03, 0.09, 1.24, 0.08); box(M.white, u, y + s * 0.6, f + 0.04, 1.12, 0.09, 0.12); } box(M.bark, u, y - 0.72, f + 0.12, 1, 0.14, 0.2); for (let i = 0; i < 7; i++) ball([M.leaf, M.cViolet, M.white][i % 3], 0.075, u - 0.42 + i * 0.14, y - 0.61, f + 0.12); };
     for (const s of [-1, 1]) box(M.white, s * (W / 2 - 0.06), h / 2, f + 0.02, 0.16, h, 0.06);
@@ -255,11 +257,11 @@ const pole = (x, z) => { zone('전구 기둥', x - 0.12, x + 0.12, z - 0.12, z +
 function layout() {
   for (const a of [[-31, 31, -31, -30], [-31, 31, 30, 31], [-31, -30, -30, 30], [30, 31, -30, 30]]) { B(M.teal, a[0], a[1], 0, 4.7, a[2], a[3]); box(M.white, (a[0] + a[1]) / 2, 4.78, (a[2] + a[3]) / 2, a[1] - a[0] + 0.2, 0.2, a[3] - a[2] + 0.2); S(a[0], a[1], 4.7, 5, a[2], a[3]); }
   for (let i = -5; i <= 5; i++) for (const [x, z, ry] of [[i * 5.4, -30, 0], [i * 5.4, 30, PI], [-30, i * 5.4, Q], [30, i * 5.4, -Q]]) place(x, 0, z, ry, () => { box(M.cream, 0, 2.35, 0.05, 0.36, 4.7, 0.16); ball(M.gold, 0.13, 0, 4.4, 0.16); });
-  [['오늘도 노을', '#7563b4'], ['물감 축제', '#2f7f79'], ['하늘을 나는 배', '#8b4562'], ['소원의 관람차', '#414b80']].forEach(([t, c], i) => { for (const [x, z, ry] of [[-30, -19.5 + i * 10.8, Q], [30, -13.5 + i * 10.8, -Q]]) sign(t, c, 3, 1.5, x + Math.sin(ry) * 0.08, 2.5, z, ry, false); });
+  [['노을 테마파크', '#7563b4'], ['물감 축제', '#2f7f79'], ['아틀란티스호', '#8b4562'], ['하늘 관람차', '#414b80']].forEach(([t, c], i) => { for (const [x, z, ry] of [[-30, -19.5 + i * 10.8, Q], [30, -13.5 + i * 10.8, -Q]]) sign(t, c, 3, 1.5, x + Math.sin(ry) * 0.08, 2.5, z, ry, false); });
   carousel(); const wheel = ferris(), ship = viking(), cups = teacups(); slide(); bumper(); haunted();
   /* 구름다리: 회전목마 북쪽을 가로지르는 2층 길 */
   zone('구름다리', -15.2, 15.2, -12, -9.6); B(M.wood, -11, 11, 3, 3.3, -12, -9.6); steps(M.stone, 'x', 1, -15.2, -11.9, -9.7, 10); steps(M.stone, 'x', -1, 15.2, -11.9, -9.7, 10);
-  for (const z of [-11.95, -9.65]) { B(M.teal, -11, 11, 3.3, 3.85, z - 0.05, z + 0.05); B(M.gold, -11, 11, 4.2, 4.28, z - 0.05, z + 0.05); for (let i = 0; i <= 12; i++) box(M.white, -11 + i * 22 / 12, 3.78, z, 0.1, 0.96, 0.12); } for (const x of [-10.6, -3.6, 3.6, 10.6]) for (const z of [-11.7, -9.9]) { C(M.white, x, z, 0.3, 0.3, 3); box(M.gold, x, 2.92, z, 0.46, 0.14, 0.46); } sign('노을 구름다리', '#5b4c94', 3.4, 0.6, 0, 3.2, -9.54, 0);
+  for (const z of [-11.95, -9.65]) { B(M.teal, -11, 11, 3.3, 3.85, z - 0.05, z + 0.05); B(M.gold, -11, 11, 4.2, 4.28, z - 0.05, z + 0.05); for (let i = 0; i <= 12; i++) box(M.white, -11 + i * 22 / 12, 3.78, z, 0.1, 0.96, 0.12); } for (const x of [-10.6, -3.6, 3.6, 10.6]) for (const z of [-11.7, -9.9]) { C(M.white, x, z, 0.3, 0.3, 3); box(M.gold, x, 2.92, z, 0.46, 0.14, 0.46); } sign('푹신 구름다리', '#5b4c94', 3.4, 0.6, 0, 3.2, -9.54, 0);
   /* 야외 무대 */
   zone('야외 무대', -5.4, 5.4, -27.6, -20.56); B(M.wood, -5, 5, 0, 1, -27.4, -21.4); box(M.gold, 0, 0.94, -21.38, 10, 0.08, 0.05); B(M.navy, -5, 5, 1, 5.8, -27.6, -27.2); put(scaleUV(new THREE.PlaneGeometry(9.4, 4.4), () => [1.4, 1]), M.curtain, 0, 3.4, -27.17, false); B(M.plum, -5.4, 5.4, 5.8, 6.1, -27.6, -21.1); box(M.sP, 0, 5.6, -21.14, 10.8, 0.46, 0.06);
   for (const x of [-4.7, 4.7]) C(M.white, x, -21.7, 0.28, 0.28, 4.8, 1); for (const s of [-1, 1]) { C(M.dark, s * 3.75, -22.5, 1, 0.9, 1.9, 1); for (const y of [1.5, 2.35]) put(new THREE.CylinderGeometry(0.3, 0.3, 0.05, 24).rotateX(Q), M.metal, s * 3.75, y, -22.03); steps(M.stone, 'z', -1, -20.56, s * 2.4 - 0.7, s * 2.4 + 0.7, 2, 0.33); } for (const x of [-3, -1, 1, 3]) { box(M.dark, x, 5.5, -22, 0.3, 0.34, 0.36, true, 0, 0.5); ball(M.lit, 0.11, x, 5.38, -22.1); } C(M.wood, 0.6, -25.2, 1.7, 0.9, 1.1, 1); sign('노을 무대', '#8b4562', 3.2, 0.8, 0, 6.45, -21.2, 0); box(M.gold, 0, 6.12, -21.2, 3.4, 0.06, 0.2); lamp(0, 4.8, -23.4, 0xffc98c, 24, 12);
@@ -273,7 +275,7 @@ function layout() {
   /* 간식 트럭 */
   zone('간식 트럭', 7.4, 9.8, -20.1, -15); S(7.5, 9.7, 0, 2.7, -19, -15.1); S(7.5, 9.7, 0, 1.9, -20, -19); box(M.mint, 8.6, 1.6, -17.05, 2.2, 2.2, 3.9); put(rbox(2.1, 1.4, 1.1, 0.16), M.cTeal, 8.6, 1.2, -19.5); put(rbox(1.8, 0.55, 0.06, 0.03), M.mirror, 8.6, 1.5, -20.04); box(M.sT, 7.2, 2.35, -17, 0.8, 0.07, 2.8, true, 0, 0, 0.3); art(M.prize, 2.6, 0.95, 7.5, 1.75, -17, -Q, 0.02); art(M.win, 2.4, 0.9, 9.7, 1.75, -17, Q, 0.02); for (const x of [7.7, 9.5]) for (const z of [-19.1, -16]) { put(new THREE.CylinderGeometry(0.4, 0.4, 0.26, 24).rotateZ(Q), M.rubber, x, 0.4, z); put(new THREE.CylinderGeometry(0.2, 0.2, 0.28, 20).rotateZ(Q), M.white, x, 0.4, z); } for (const x of [7.95, 9.25]) ball(M.lit, 0.12, x, 0.85, -20.03);
   /* 정문 */
-  for (const s of [-1, 1]) { zone('정문 탑', s * 4.2 - 0.85, s * 4.2 + 0.85, 28.55, 30); circ(s * 4.2, 29.4, 0.82, 0, 6.2); tube(M.violet, 0.75, 0.82, 6.2, s * 4.2, 3.1, 29.4, 3, 3.4, 16); tube(M.gold, 0.9, 0.9, 0.14, s * 4.2, 6.2, 29.4, 1, 1, 16); cone(M.sV, 1.05, 1.9, s * 4.2, 7.2, 29.4, 6, 16); ball(M.gold, 0.13, s * 4.2, 8.2, 29.4); } sign('노을 놀이공원', '#5b4c94', 6.4, 1.2, 0, 5.6, 29.5, PI); for (const s of [-1, 1]) { box(M.wood, s * 1.55, 1.9, 29.95, 3, 3.8, 0.1); for (const y of [0.5, 1.9, 3.3]) box(M.gold, s * 1.55, y, 29.88, 2.9, 0.12, 0.05); } for (const x of [-2.4, -0.8, 0.8, 2.4]) { zone('개찰구', x - 0.16, x + 0.16, 26.4, 27.6); C(M.cTeal, x, 27, 0.32, 1.2, 1.05); box(M.gold, x, 1.08, 27, 0.36, 0.06, 1.24); }
+  for (const s of [-1, 1]) { zone('정문 탑', s * 4.2 - 0.85, s * 4.2 + 0.85, 28.55, 30); circ(s * 4.2, 29.4, 0.82, 0, 6.2); tube(M.violet, 0.75, 0.82, 6.2, s * 4.2, 3.1, 29.4, 3, 3.4, 16); tube(M.gold, 0.9, 0.9, 0.14, s * 4.2, 6.2, 29.4, 1, 1, 16); cone(M.sV, 1.05, 1.9, s * 4.2, 7.2, 29.4, 6, 16); ball(M.gold, 0.13, s * 4.2, 8.2, 29.4); } sign('노을 테마파크', '#5b4c94', 6.4, 1.2, 0, 5.6, 29.5, PI); for (const s of [-1, 1]) { box(M.wood, s * 1.55, 1.9, 29.95, 3, 3.8, 0.1); for (const y of [0.5, 1.9, 3.3]) box(M.gold, s * 1.55, y, 29.88, 2.9, 0.12, 0.05); } for (const x of [-2.4, -0.8, 0.8, 2.4]) { zone('개찰구', x - 0.16, x + 0.16, 26.4, 27.6); C(M.cTeal, x, 27, 0.32, 1.2, 1.05); box(M.gold, x, 1.08, 27, 0.36, 0.06, 1.24); }
   /* 작은 것들 */
   for (const a of [[-6.2, 9.3, 3, 0.8], [7.6, -8.2, 3, 0.8], [9.3, 6, 0.8, 3], [-10, -6, 0.8, 3], [26, 10, 5, 0.8], [-10.5, -15.2, 0.8, 4], [-14, 25.6, 0.8, 3]]) hedge(...a); [[5.6, 10.5, M.sV], [-12.1, 8, M.sT], [13, -7, M.sN], [-8, -15, M.sP], [13.5, 10.5, M.sT], [-9.5, 16.5, M.sV], [9.5, 19.5, M.sN]].forEach(p => parasol(...p)); [[4.6, 12.7, M.cPlum, M.sP], [-22.7, 16.5, M.cTeal, M.sT], [-17.3, 16.5, M.cViolet, M.sV], [13.8, 6.9, M.cNavy, M.sN]].forEach(c => cart(...c));
   [[-8, -26.8], [9.5, -26.5], [-25.5, -27], [12.6, 27.8], [8, 14], [-11.8, 28.4]].forEach((t, i) => tree(...t, i % 2 ? -1 : 1)); [[-3.4, 20.8], [3.4, 20.8], [-12.9, 0.6], [13.4, -2.5], [-6.2, -18.6], [6.6, -13.6], [-24, -10], [11, 12.8], [-12.4, -14]].forEach(p => post(...p)); [[-27, -14, 1.2, 1], [-25.7, -14, 1.2, 2], [27.6, -10, 1.2, 2], [22, 27.6, 1.2, 1], [23.3, 27.6, 1.2, 2], [12, -28.6, 1.3, 1], [-28.8, 23.8, 1.1, 2], [28.4, 14.2, 1.2, 1], [-6.6, -21.8, 1.2, 1]].forEach(c => crate(...c));
@@ -308,10 +310,18 @@ function skyTex() {
     g.save(); g.filter = 'blur(6px)'; for (let i = 0; i < 26; i++) { const x = rand(90, w - 90), v = rand(h * 0.2, h * 0.45); for (let j = 0; j < 9; j++) { g.fillStyle = j % 3 ? 'rgba(255,196,170,.34)' : 'rgba(150,100,150,.3)'; g.beginPath(); g.ellipse(x + rand(-85, 85), v + rand(-6, 6), rand(24, 65), rand(4, 10), 0, 0, 7); g.fill(); } } g.restore();
   }); t.mapping = THREE.EquirectangularReflectionMapping; return t;
 }
-
+/* 대관람차 돌리기: 이번에 움직인 만큼을 move 에 적어 두면 player.js 가 사람을 함께 옮긴다 */
+function turn({ wheel, pods }, t) {
+  const { x, y, z, r, lap } = WHEEL, spin = t * 2 * PI / lap; wheel.rotation.z = spin % (2 * PI);
+  for (const g of pods) {
+    const { a, move, boxes } = g.userData, px = x + Math.cos(a + spin) * r, py = y + Math.sin(a + spin) * r;
+    move.set(px - g.position.x, py - g.position.y, 0); g.position.set(px, py, z);
+    for (const s of boxes) { s.x0 += move.x; s.x1 += move.x; s.y0 += move.y; s.y1 += move.y; }
+  }
+}
 export function buildPark(r) {
   root = r; solids = []; buckets = new Map(); frame = null; bulbs = []; zones = []; materials(); M.chute = mat({ color: 0xdcb25a, roughness: 0.3, side: THREE.DoubleSide });
-  const rides = layout(), tick = coaster();
+  const rides = layout(), coast = coaster(), tick = t => { coast(t); turn(rides, t); };
   /* 담 너머 건물들 (롤러코스터보다 바깥) */
   const win = sheet(256, 256, (g, w, h) => { g.fillStyle = '#fff'; g.fillRect(0, 0, w, h); for (let i = 0; i < 16; i++) { g.fillStyle = Math.random() < 0.45 ? '#ffd890' : '#5c5474'; g.fillRect(i % 4 * 64 + 17, (i >> 2) * 64 + 14, 30, 36); } }, true), far = [0xa98cae, 0xc79a9c, 0x9088b4].map(c => mat({ map: win, color: c }, 10));
   for (let i = 0; i < 52; i++) { const u = -57 + (i >> 2) * 9.5, d = rand(50, 57), h = rand(8, 24), s = i % 4; box(far[i % 3], s === 0 ? u : s === 1 ? d : s === 2 ? -u : -d, h / 2, s === 0 ? d : s === 1 ? -u : s === 2 ? -d : u, rand(7, 10.5), h, rand(7, 10.5), false); }

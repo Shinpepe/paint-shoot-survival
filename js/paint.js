@@ -37,13 +37,13 @@ function decal(p, n, color) {
 export function updatePaint(dt, targets, eye) {
   for (let i = shots.length - 1; i >= 0; i--) {
     const o = shots[i]; o.t += dt; o.v.y -= o.drop * dt; _d.copy(o.v).multiplyScalar(dt);
-    let best = null, who = null, net = false;
-    for (const s of SOLIDS) { const h = segBox(o.p, _d, s); if (h && (!best || h.t < best.t)) { best = h; net = !!s.net; } }
-    if (_d.y < 0 && o.p.y + _d.y < 0) { const t = -o.p.y / _d.y; if (!best || t < best.t) { best = { t, n: 'y', s: 1 }; net = false; } }
+    let best = null, who = null, net = false, mov = false;
+    for (const s of SOLIDS) { const h = segBox(o.p, _d, s); if (h && (!best || h.t < best.t)) { best = h; net = !!s.net; mov = !!s.move; } }
+    if (_d.y < 0 && o.p.y + _d.y < 0) { const t = -o.p.y / _d.y; if (!best || t < best.t) { best = { t, n: 'y', s: 1 }; net = mov = false; } }
     for (const g of targets) { if (g.id && g.id === o.by) continue; const h = segBox(o.p, _d, g.box); if (h && (!best || h.t < best.t)) { best = h; who = g; } }
     if (best) {
       o.p.addScaledVector(_d, best.t); _n.set(0, 0, 0); _n[best.n] = best.s; splash(o.p, _n, o.c);
-      if (who) who.hit(o); else { if (!net) decal(o.p, _n, o.c); play(net ? 'clink' : 'splat', 1 / (1 + o.p.distanceTo(eye) * 0.15)); }
+      if (who) who.hit(o); else { if (!net && !mov) decal(o.p, _n, o.c); play(net ? 'clink' : 'splat', 1 / (1 + o.p.distanceTo(eye) * 0.15)); }
       shots.splice(i, 1);
     } else { o.p.add(_d); if (o.t > 3) shots.splice(i, 1); }
   }

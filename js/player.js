@@ -7,10 +7,10 @@ export const T = { walk: 4.4, run: 7, low: 2.3, aim: 3, accel: 55, air: 14, grav
 /* 발소리 간격(m). 나와 상대가 같이 쓴다 */
 export const STRIDE = { walk: 1.7, run: 2.3 };
 const R = 0.32, EPS = 1e-4;
-export const me = { pos: new THREE.Vector3(), vel: new THREE.Vector3(), yaw: 0, pitch: 0, h: T.stand, eye: 1.6, ground: true, air: 0, lift: 0, running: false, crouched: false, walked: 0 };
+export const me = { pos: new THREE.Vector3(), vel: new THREE.Vector3(), yaw: 0, pitch: 0, h: T.stand, eye: 1.6, ground: true, air: 0, lift: 0, running: false, crouched: false, walked: 0, on: null };
 
 export function spawnMe(i = Math.floor(Math.random() * SPAWNS.length)) {
-  const [x, z] = SPAWNS[i]; me.pos.set(x, groundAt(x, z), z); me.vel.set(0, 0, 0); me.yaw = Math.atan2(x, z); me.pitch = 0;
+  const [x, z] = SPAWNS[i]; me.pos.set(x, groundAt(x, z), z); me.vel.set(0, 0, 0); me.yaw = Math.atan2(x, z); me.pitch = 0; me.on = null;
 }
 export function look(dx, dy, zoom) { me.yaw -= dx * T.sens * zoom; me.pitch = Math.max(-1.5, Math.min(1.5, me.pitch - dy * T.sens * zoom)); }
 function hitAt(x, y, z, h) {
@@ -28,6 +28,21 @@ function slide(a, d) {
   if (me.ground && up <= T.step && !hitAt(p.x, s.y1, p.z, me.h)) { p.y = s.y1; me.lift += up; return; }
   p[a] = d > 0 ? s[a + '0'] - R - EPS : s[a + '1'] + R + EPS; me.vel[a] = 0;
 }
+/* 움직이는 것: 발판이면 실려 가고, 부딪히면 밀려난다. 깔리기 전에는 미리 옆으로 비켜 준다 */
+function ride(dt) {
+  const p = me.pos, on = me.on;
+  if (on && on.move) { p.y += on.move.y; slide('x', on.move.x); slide('z', on.move.z); }
+  for (const s of SOLIDS) {
+    if (!s.move || (on && on.move === s.move) || p.x + R <= s.x0 || p.x - R >= s.x1 || p.z + R <= s.z0 || p.z - R >= s.z1) continue;
+    const head = p.y + me.h, up = s.y1 - p.y;
+    if (s.y0 >= head) { if (s.move.y < 0 && s.y0 < head + 0.7) slide('z', (p.z * 2 >= s.z0 + s.z1 ? 3 : -3) * dt); continue; }
+    if (up <= EPS) continue;
+    if (up <= 0.4 && !hitAt(p.x, s.y1, p.z, me.h)) { p.y = s.y1; me.lift += up; me.vel.y = 0; me.ground = true; me.on = s; break; }
+    const out = [['x', s.x0 - R - EPS], ['x', s.x1 + R + EPS], ['z', s.z0 - R - EPS], ['z', s.z1 + R + EPS]].sort((a, b) => Math.abs(a[1] - p[a[0]]) - Math.abs(b[1] - p[b[0]]));
+    const go = out.find(([a, v]) => { if (Math.abs(v) > EDGE) return false; const o = p[a]; p[a] = v; const hit = hitAt(p.x, p.y, p.z, me.h); p[a] = o; return !hit; }) || out[0];
+    p[go[0]] = go[1];
+  }
+}
 function step(dt, wx, wz, sp) {
   const v = me.vel, p = me.pos, was = me.ground;
   const ex = wx * sp - v.x, ez = wz * sp - v.z, e = Math.hypot(ex, ez), max = (me.ground ? T.accel : T.air) * dt, k = e > max ? max / e : 1;
@@ -35,17 +50,20 @@ function step(dt, wx, wz, sp) {
   slide('x', v.x * dt); slide('z', v.z * dt);
   v.y -= T.gravity * dt; p.y += v.y * dt; me.ground = false;
   const s = hitAt(p.x, p.y, p.z, me.h);
-  if (s) { if (v.y <= 0) { p.y = s.y1; me.ground = true; } else p.y = s.y0 - me.h - EPS; v.y = 0; }
-  else if (was && v.y <= 0 && p.y > 0) {
+  if (s) {
+    /* 내려오는 천장에 눌리면 위로 튀지 않고 아래에 머문다 */
+    if (v.y <= 0 && (s.y1 - p.y < 0.6 || p.y + me.h - s.y0 > 0.6)) { p.y = s.y1; me.ground = true; me.on = s; } else p.y = s.y0 - me.h - EPS;
+    v.y = 0;
+  } else if (was && v.y <= 0 && p.y > 0) {
     /* 낮은 턱은 떨어지지 않고 발을 붙여 내려간다 */
-    let top = p.y <= T.step ? 0 : -1;
-    for (const b of SOLIDS) if (p.x + R > b.x0 && p.x - R < b.x1 && p.z + R > b.z0 && p.z - R < b.z1 && b.y1 <= p.y + EPS && b.y1 > p.y - T.step) top = Math.max(top, b.y1);
-    if (top >= 0) { me.lift -= p.y - top; p.y = top; v.y = 0; me.ground = true; }
+    let top = p.y <= T.step ? 0 : -1, on = null;
+    for (const b of SOLIDS) if (p.x + R > b.x0 && p.x - R < b.x1 && p.z + R > b.z0 && p.z - R < b.z1 && b.y1 <= p.y + EPS && b.y1 > p.y - T.step && b.y1 > top) { top = b.y1; on = b; }
+    if (top >= 0) { me.lift -= p.y - top; p.y = top; v.y = 0; me.ground = true; me.on = on; }
   }
-  if (p.y <= 0) { p.y = 0; if (v.y < 0) v.y = 0; me.ground = true; }
+  if (p.y <= 0) { p.y = 0; if (v.y < 0) v.y = 0; me.ground = true; me.on = null; }
 }
 export function updatePlayer(dt, keys, camera, aiming) {
-  const p = me.pos; let mx = (keys.KeyD ? 1 : 0) - (keys.KeyA ? 1 : 0), mz = (keys.KeyS ? 1 : 0) - (keys.KeyW ? 1 : 0);
+  const p = me.pos; ride(dt); let mx = (keys.KeyD ? 1 : 0) - (keys.KeyA ? 1 : 0), mz = (keys.KeyS ? 1 : 0) - (keys.KeyW ? 1 : 0);
   const l = Math.hypot(mx, mz) || 1; mx /= l; mz /= l;
   me.crouched = !!keys.KeyC || (me.crouched && !!hitAt(p.x, p.y, p.z, T.stand)); me.h = me.crouched ? T.crouch : T.stand;
   me.running = !!(keys.ShiftLeft || keys.ShiftRight) && mz < 0 && !me.crouched && !aiming;

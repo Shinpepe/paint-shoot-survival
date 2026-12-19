@@ -221,7 +221,7 @@ const BUILD = {
   bench(t, A) { const a = t.w > t.d; M(rbox(t.w, 0.1, t.d, 0.03), A.wood, t.x, 0.45, t.z); for (const s of [-1, 1]) M(rbox(a ? 0.12 : t.w - 0.1, 0.42, a ? t.d - 0.1 : 0.12, 0.03), A.stone, t.x + (a ? s * (t.w / 2 - 0.25) : 0), 0.21, t.z + (a ? 0 : s * (t.d / 2 - 0.25))); },
   fountain(t, A) { M(rbox(t.w, t.h, t.d, 0.08), A.stone, t.x, t.h / 2, t.z); M(rbox(t.w - 0.6, 0.04, t.d - 0.6, 0.02), A.water, t.x, t.h + 0.005, t.z); M(rbox(0.9, 2.1, 0.9, 0.08), A.stone, t.x, 1.05, t.z); M(new THREE.CylinderGeometry(0.95, 0.5, 0.3, 28), A.white, t.x, 1.75, t.z); },
   crate(t, A) { const n = Math.max(1, Math.round(t.h / t.w)), h = t.h / n; for (let i = 0; i < n; i++) M(new THREE.BoxGeometry(t.w, h - 0.01, t.d), A.wood, t.x, h * (i + 0.5), t.z); },
-  deck(t, A) { M(rbox(t.w, t.h, t.d, 0.04), A.stone, t.x, t.h / 2, t.z); M(rbox(t.w + 0.01, 0.09, t.d + 0.01, 0.02), A.yellow, t.x, t.h - 0.045, t.z); M(rbox(t.w - 0.26, 0.09, t.d - 0.26, 0.02), A.stone, t.x, t.h - 0.042, t.z); },
+  deck(t, A) { M(rbox(t.w, t.h - 0.02, t.d, 0.04), A.stone, t.x, (t.h - 0.02) / 2, t.z); M(rbox(t.w + 0.01, 0.09, t.d + 0.01, 0.02), A.yellow, t.x, t.h - 0.045, t.z); M(rbox(t.w - 0.26, 0.09, t.d - 0.26, 0.02), A.stone, t.x, t.h - 0.042, t.z); },
   kiosk(t, A) {
     const f = mat({ map: tex(384, 333, (g, w, h) => { for (let i = 0; i < 12; i++) { g.fillStyle = i % 2 ? '#fff6e6' : '#ff8f6b'; g.fillRect(i * 32, 0, 32, h); } glass(g, 50, 50, w - 100, 120); g.fillStyle = '#fffaf0'; g.fillRect(34, 178, w - 68, 16); speck(g, w, h, 400, 0.03); }) });
     M(new THREE.BoxGeometry(t.w, t.h, t.d), [f, f, A.white, A.white, f, f], 0, t.h / 2, 0); M(rbox(3.5, 0.18, 3.5, 0.07), A.white, 0, 2.69, 0); sign('매점', '#ff6b4a', 2.2, 0.5, 0, 3.08, 0);
