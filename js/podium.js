@@ -4,7 +4,10 @@ import { N, COLORS } from './net.js';
 import { makeActor, poseActor, poseArms, dropActor } from './actor.js';
 import { play, fanfare } from './sound.js';
 /* 시상대: 광장에 숨겨 두었다가 게임이 끝나면 보여 준다. x·z 자리 · far 카메라 거리 */
-export const PODIUM = { x: 0, z: 5, far: 8.2, fov: 32 };
+export const PODIUM = { x: 0, y: 0, z: 5, far: 8.2, fov: 32 };
+/* 맵마다 다르게 하고 싶은 값만 적는다. 장난감 방은 침대 위 */
+const PLACE = { room: { x: -9, y: 5.6, z: -17.7 } };
+const here = () => Object.assign({}, PODIUM, PLACE[N.map]);
 /* 1·2·3등: [x, 높이, 색] · 나오는 때(초) */
 const SPOT = [[0, 0.66, 0xf6c945], [-1.12, 0.44, 0xcdd5de], [1.12, 0.28, 0xd08f5a]], WHEN = [1.5, 0.8, 0.2], BASE = 0.14, PAPERS = 360;
 const V3 = THREE.Vector3, rand = (a, b) => a + Math.random() * (b - a), _v = new V3(), _o = new THREE.Object3D();
@@ -57,13 +60,13 @@ function bang() {
 }
 const floorAt = (x, z) => { for (const [sx, h] of SPOT) if (Math.abs(x - sx) < 0.54 && Math.abs(z) < 0.51) return BASE + h + 0.035; return (x / 2.65) ** 2 + (z / 1.48) ** 2 < 1 ? BASE + 0.008 : 0.012; };
 export function updatePodium(dt) {
-  const was = T; T += dt; if (kind !== N.gun) dress();
+  const was = T, P = here(); T += dt; set.position.set(P.x, P.y, P.z); if (kind !== N.gun) dress();
   if (was < WHEN[0] && T >= WHEN[0]) fanfare();
   if (T >= WHEN[0] && T > next && T < 12) { next = T + 1.7; bang(); }
   sway.forEach((b, i) => { b.rotation.z = Math.sin(T * 1.1 + i * 2) * 0.035; b.rotation.x = Math.sin(T * 0.8 + i) * 0.02; });
   cast.forEach((A, i) => {
     const [x, h] = SPOT[i], u = Math.min(1, Math.max(0, (T - WHEN[i]) / 0.4)) - 1, hop = i ? 0 : Math.abs(Math.sin(T * 4.2)) * 0.07;
-    poseActor(A, { x: PODIUM.x + x, y: BASE + h + 0.03 + hop, z: PODIUM.z, yaw: Math.PI + [0, 0.12, -0.12][i], pitch: 0, crouch: false, ground: true, run: false, down: 0, safe: 0 }, dt);
+    poseActor(A, { x: P.x + x, y: P.y + BASE + h + 0.03 + hop, z: P.z, yaw: Math.PI + [0, 0.12, -0.12][i], pitch: 0, crouch: false, ground: true, run: false, down: 0, safe: 0 }, dt);
     /* 1등은 총을 치켜들고, 나머지는 총을 내리고 1등을 본다 */
     if (i) { A.aim.rotation.x = -0.5 + Math.sin(T * 1.8 + i) * 0.025; A.head.rotation.set(0.14, (i === 1 ? 0.6 : -0.6) + Math.sin(T * 0.7 + i) * 0.12, 0); }
     else { A.aim.position.y = 0.525; A.aim.rotation.x = 1.05 + Math.sin(T * 8.4) * 0.07; A.head.rotation.set(0.16, Math.sin(T * 0.9) * 0.25, 0); }
@@ -80,9 +83,10 @@ export function updatePodium(dt) {
   paper.instanceMatrix.needsUpdate = true;
 }
 export function podiumCam(camera) {
-  const P = PODIUM; camera.fov = P.fov; camera.position.set(P.x + Math.sin(T * 0.35) * 0.25, 1.55, P.z + P.far + 1.8 * Math.exp(-T * 1.8)); camera.lookAt(P.x, 0.98, P.z); camera.updateProjectionMatrix(); camera.updateMatrixWorld();
+  const P = here(); camera.fov = P.fov; camera.position.set(P.x + Math.sin(T * 0.35) * 0.25, P.y + 1.55, P.z + P.far + 1.8 * Math.exp(-T * 1.8)); camera.lookAt(P.x, P.y + 0.98, P.z); camera.updateProjectionMatrix(); camera.updateMatrixWorld();
 }
 /* 이름표를 단상 아래에 맞춘다 */
 export function podiumTags(camera, els) {
-  for (let i = 0; i < els.length; i++) { _v.set(PODIUM.x + SPOT[i][0], 0, PODIUM.z + 1.3).project(camera); els[i].style.transform = `translate(${(_v.x * 0.5 + 0.5) * innerWidth}px,${(0.5 - _v.y * 0.5) * innerHeight}px) translateX(-50%)`; els[i].style.opacity = T > WHEN[i] + 0.2 ? 1 : 0; }
+  const P = here();
+  for (let i = 0; i < els.length; i++) { _v.set(P.x + SPOT[i][0], P.y, P.z + 1.3).project(camera); els[i].style.transform = `translate(${(_v.x * 0.5 + 0.5) * innerWidth}px,${(0.5 - _v.y * 0.5) * innerHeight}px) translateX(-50%)`; els[i].style.opacity = T > WHEN[i] + 0.2 ? 1 : 0; }
 }

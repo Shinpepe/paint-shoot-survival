@@ -50,7 +50,10 @@ export async function netOpen(mode, code, name) {
   room.onPeerJoin = id => { if (!host) A.hello.send({ v: V, name: N.name }, id); };
   room.onPeerLeave = id => {
     N.peers.delete(id);
-    if (host) { N.ps = N.ps.filter(p => p.id !== id); share(); } else if (id === N.host) hooks.left('방장이 나갔습니다');
+    if (host) {
+      const was = player(id); N.ps = N.ps.filter(p => p.id !== id);
+      if (was && N.phase === 'play' && N.ps.length < 2) halt('플레이어가 모두 나갔습니다'); else share();
+    } else if (id === N.host) hooks.left('방장이 나갔습니다');
   };
   A.hello.get((d, id) => {
     if (!host) return;
@@ -93,7 +96,8 @@ function deal() {
 }
 export function startMatch() { if (N.mode !== 'host' || !N.act) return; N.ps.forEach(p => { p.score = p.out = p.at = 0; }); deal(); N.phase = 'play'; N.win = null; N.round++; dead.clear(); share(); hooks.begin(); }
 /* 게임 중단: 점수를 지우고 몸풀기로 돌아간다 */
-export function stopMatch() { if (N.mode !== 'host' || !N.act || N.phase !== 'play') return; N.ps.forEach(p => { p.score = p.out = p.at = 0; }); N.phase = 'warm'; N.win = null; share(); hooks.stop(); }
+function halt(why) { N.ps.forEach(p => { p.score = p.out = p.at = 0; }); N.phase = 'warm'; N.win = null; share(); hooks.stop(why); }
+export function stopMatch() { if (N.mode !== 'host' || !N.act || N.phase !== 'play') return; halt(); }
 /* 방장의 판정: 이미 탈락했거나 막 다시 나온 사람은 맞지 않는다 */
 function judge(by, to) {
   const now = performance.now(), p = player(by); if (by === to || !p || !player(to) || N.phase === 'end' || (dead.get(to) || 0) > now) return;

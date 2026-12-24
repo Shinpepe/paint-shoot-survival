@@ -56,7 +56,7 @@ gun.onShot = (p, v, o) => { if (multi()) sendShot(p, v, o); };
 
 hooks.change = ui;
 hooks.begin = () => { const s = (player(N.self) || { slot: 0 }).slot; crewReset(); if (me.in) respawn(s); feed(`시작! 먼저 ${GOAL}점을 얻으면 승리합니다`); feed(`이번 판 내 색은 ${['빨강', '파랑', '노랑', '초록'][s]}`); play('click'); };
-hooks.stop = () => { feed('방장이 게임을 중단했습니다'); play('click'); };
+hooks.stop = why => { feed(why || '방장이 게임을 중단했습니다'); play('click'); };
 hooks.kill = d => {
   lastKill = d; feed(`${nameOf(d.by)} → ${nameOf(d.to)}`);
   if (d.to !== N.self) { crewDown(d.to); return; }
@@ -165,7 +165,7 @@ function hud() {
   $('#cross').style.setProperty('--g', Math.max(3, Math.tan(spreadNow()) / Math.tan(camera.fov * Math.PI / 360) * innerHeight / 2) + 'px');
   $('#cross').style.opacity = up && !GUN.scope ? 1 - gun.aim * 0.5 : 0; $('#scope').style.opacity = up && scoped() ? 1 : 0; $('#mark').style.opacity = markT > 0 ? 1 : 0;
   $('#ammo').textContent = !up ? '' : gun.reloadT > 0 ? '재장전' : `${gun.ammo} / ${GUN.mag}`;
-  $('#score').textContent = !me.in ? '' : m ? (N.phase === 'end' ? `${nameOf(N.win)} 승리!${N.mode === 'host' ? ' Enter를 누르면 다시 시작합니다' : ''}` : N.phase === 'warm' ? (N.mode === 'host' ? '몸풀기 중. Enter를 누르면 시작합니다' : '몸풀기 중. 방장이 곧 게임을 시작합니다') : `${GUN_LIST[N.gun].rule}, 먼저 ${GOAL}점을 얻으면 승리합니다`)
+  $('#score').textContent = !me.in ? '' : m ? (N.phase === 'warm' ? (N.mode === 'host' ? '몸풀기 중. Enter를 누르면 시작합니다' : '몸풀기 중. 방장이 곧 게임을 시작합니다') : `${GUN_LIST[N.gun].rule}, 먼저 ${GOAL}점을 얻으면 승리합니다`)
     : run.done ? `기록 ${run.t.toFixed(1)}초 / 최고 ${run.best.toFixed(1)}초. T를 누르면 다시` : `${run.n} / ${GOAL}   ${run.t.toFixed(1)}초`;
   $('#big').textContent = me.in && me.down > 0 && !fin.on ? `탈락! ${killer}에게 맞았습니다\n${Math.ceil(me.down)}` : '';
 }
