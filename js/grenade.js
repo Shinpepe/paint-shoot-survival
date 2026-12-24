@@ -6,8 +6,8 @@ import { makeNade, nadeClock } from './toss.js';
 import { SOLIDS, segBox } from './solids.js';
 import { readyWalls, wallHit, paintBurst } from './paint.js';
 import { play, playAt } from './sound.js';
-/* fuse 터지기까지(초) · high·low 높게·낮게 던지는 빠르기(m/s) · up·upLow 위로 띄우는 정도 · radius 맞는 거리(m) · trail 보이는 궤적(m) · bounce 튀는 정도 · grip 튈 때 남는 빠르기 */
-export const NADE = { fuse: 3, high: 18, low: 10, up: 0.28, upLow: 0.2, radius: 3, trail: 8, gravity: 18, bounce: 0.36, grip: 0.74 };
+/* fuse 터지기까지(초) · high·low 높게·낮게 던지는 빠르기(m/s) · up·upLow 위로 띄우는 정도 · radius 맞는 거리(m) · trail 보이는 궤적(m) · bounce 튀는 정도 · grip·wall 바닥·벽에 튈 때 남는 빠르기 · roll 구를 때 느려지는 정도 */
+export const NADE = { fuse: 3, high: 18, low: 10, up: 0.28, upLow: 0.2, radius: 3, trail: 8, gravity: 18, bounce: 0.26, grip: 0.4, wall: 0.74, roll: 7 };
 /* have 남은 개수 · n 몸짓 번호(toss.js) · cook 쿠킹한 시간(−1 이면 아님) */
 export const nade = { have: 1, n: 0, gt: 0, low: false, cook: -1, go: false, ask: false };
 /* main.js 가 채운다. toss 던졌다 · burst 내 것이 터졌다 */
@@ -61,7 +61,10 @@ export function flyNade(p, v, left, color, by, mine = false) {
 }
 export function clearNades() { for (const b of balls) b.m.removeFromParent(); balls.length = 0; if (dots) dots.count = 0; }
 function bounce(b, n) {
-  const k = b.v.dot(n); if (k >= 0) return; const hard = k < -1; b.v.addScaledVector(n, -k * (1 + (hard ? NADE.bounce : 0))).multiplyScalar(hard ? NADE.grip : Math.exp(-2.5 * STEP)); b.spin = b.v.length() * 0.8; if (hard) playAt('clink', b.p, Math.min(1.5, -k * 0.2));
+  const k = b.v.dot(n); if (k >= 0) return; const hard = k < -1, floor = n.y > 0.6;
+  b.v.addScaledVector(n, -k).multiplyScalar(hard ? (floor ? NADE.grip : NADE.wall) : Math.exp(-(floor ? NADE.roll : 2.5) * STEP));
+  if (hard) { b.v.addScaledVector(n, -k * NADE.bounce); playAt('clink', b.p, Math.min(1.5, -k * 0.2)); } else if (floor && b.v.length() < 0.3) b.v.set(0, 0, 0);
+  b.spin = b.v.length() * 0.8;
 }
 function step(b) {
   b.old.copy(b.p); b.v.y -= NADE.gravity * STEP; const L = b.v.length() * STEP; if (L < 1e-6) return; _n.copy(b.v).normalize(); const h = wallHit(b.p, _n, L + R); let best = h ? h.d / (L + R) : Infinity, q = null; _d.copy(_n).multiplyScalar(L + R);

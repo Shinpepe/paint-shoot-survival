@@ -83,6 +83,11 @@ export function wrapHand(type, c, a, u, v, rho, trigger, E) {
     for (let i = 0; i < 4; i++) { const h = 0.034 - i * GAP; F.push([pt(14, h), add(pt(40, h * 1.12), v, 0.03), add(pt(62, h * 1.3), v, 0.058)]); }
     for (let i = 0; i < 4; i++) B.push([w, pt(6, 0.032 - i * GAP * 0.95, rho + 0.007), 0.025, 0.0195]); B.push([w, pt(-42, 0.004, rho + 0.011), 0.026, 0.024]);
     F.push([pt(-50, 0.014, rho + 0.01), pt(-64, 0.05, rho + 0.012), add(pt(-60, 0.078, rho + 0.012), v, 0.02)]);
+  } else if (type === 'ball') {
+    /* 수류탄: 손가락과 엄지 사이를 벌려서 쥔다 */
+    [[0.04, 112], [0.045, 122], [0.0445, 118], [0.038, 104]].forEach(([r, d], i) => F.push([0, 0.28, 0.55, 0.8, 1].map(t => pt(14 + (d - 14) * t, 0.03 - i * GAP, r))));
+    for (let i = 0; i < 4; i++) B.push([w, pt(6, 0.028 - i * GAP * 0.95, rho + 0.007), 0.025, 0.0195]); B.push([w, pt(-42, 0.004, rho + 0.011), 0.026, 0.024]);
+    F.push([pt(-54, 0.008, rho + 0.011), pt(-84, 0.024, rho + 0.008), pt(-118, 0.03, rho + 0.001)]);
   } else if (type === 'right') {
     F.push(trigger ? [pt(12, 0.034, rho + 0.005), pt(52, 0.04, rho + 0.008), trigger] : [16, 58, 100, 142, 176].map(d => pt(d, 0.034)));
     for (let i = 0; i < 3; i++) F.push([16, 58, 100, 142, 180].map(d => pt(d, 0.0105 - i * GAP)));
@@ -103,7 +108,7 @@ export function wrapHand(type, c, a, u, v, rho, trigger, E) {
     F.forEach((q, n) => { let g = 1; const r = n === thumb ? 0.0158 : 0.0136; for (let i = 0; i < q.length - 1; i++) g = smin(g, cap(x, y, z, q[i], q[i + 1], r - i * 0.0003, r - (i + 1) * 0.0003), 0.008); q0 = smin(q0, g, 0.005); });
     return smin(d, q0, 0.016);
   };
-  return { geo: around(f, [...F.flat(), w, end], 0.045, 0.0062).translate(-w[0], -w[1], -w[2]), w: v3(w), back: v3(back) };
+  return { geo: around(f, [...F.flat(), w, end], 0.045, type === 'ball' ? 0.005 : 0.0062).translate(-w[0], -w[1], -w[2]), w: v3(w), back: v3(back) };
 }
 
 /* ── 소매: 어깨 → 팔꿈치 → 손목을 잇는 부드러운 관 ── */
