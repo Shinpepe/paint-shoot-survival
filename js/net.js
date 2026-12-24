@@ -1,6 +1,6 @@
 /* 방 연결 (P2P). 방장이 명단·점수를 맡고, 맞았는지는 쏜 사람 화면에서 정한다.
    hello 들어가도 될까 · state 명단과 점수 · nope 거절 · snap 몸(초당 25번) · shot 쏜 탄 · hit 맞혔다(→방장) · kill 탈락(방장→모두) */
-const APP = 'paint-shoot-v1', V = 8, MAX = 4, HZ = 25, DELAY = 100, DOWN = 3000, SAFE = 1500;
+const APP = 'paint-shoot-v1', V = 9, MAX = 4, HZ = 25, DELAY = 100, DOWN = 3000, SAFE = 1500;
 export const GOAL = 10, COLORS = [0xff4f7b, 0x2f9bff, 0xffa81f, 0x35c46a];
 export const GUN_LIST = {
   rifle: { name: '소총', rule: '소총전' },
@@ -42,7 +42,7 @@ export async function netOpen(mode, code, name) {
   const room = N.room = lib.joinRoom({ appId: APP }, 'paint-' + code, {
     onJoinError(e) { console.warn('[연결]', e.error); if (!host && gen === N.gen && !N.host) { N.err = '방은 찾았지만 연결이 막혔습니다. 다른 인터넷으로 시도해주세요'; hooks.change(); } },
   }), A = N.act = {}; N.self = lib.selfId;
-  for (const k of ['hello', 'state', 'nope', 'snap', 'shot', 'hit', 'kill']) {
+  for (const k of ['hello', 'state', 'nope', 'snap', 'shot', 'hit', 'kill', 'toss', 'burst']) {
     const a = room.makeAction(k);
     A[k] = { send: (d, id) => { (id ? a.send(d, { target: id }) : a.send(d)).catch(() => {}); }, get: fn => { a.onMessage = (d, { peerId }) => fn(d, peerId); } };
   }
@@ -77,7 +77,10 @@ export async function netOpen(mode, code, name) {
   });
   A.snap.get((d, id) => { if (!host && id === N.host && d) sync(d.t); gotSnap(d, id); });
   A.shot.get((d, id) => { if (player(id) && d && [d.p, d.v, d.o].every(a => Array.isArray(a) && a.length === 3 && a.every(fin)) && Math.hypot(...d.v) < 200) hooks.shot(d, id); });
-  A.hit.get((d, id) => { if (host && d) judge(id, d.to); });
+  A.hit.get((d, id) => { if (host && d) judge(id, d.to, !!d.g); });
+  const spot3 = a => Array.isArray(a) && a.length === 3 && a.every(fin);
+  A.toss.get((d, id) => { if (player(id) && d && spot3(d.p) && spot3(d.v) && Math.hypot(...d.v) < 30 && fin(d.t)) hooks.toss(d, id); });
+  A.burst.get((d, id) => { if (player(id) && d && spot3(d.p)) hooks.burst(d, id); });
   A.kill.get((d, id) => { if (!host && id === N.host && d) hooks.kill(d); });
   hooks.change(); if (host) return;
   /* 방장이 받아 줄 때까지 2초마다 다시 두드린다 */
@@ -98,20 +101,22 @@ export function startMatch() { if (N.mode !== 'host' || !N.act) return; N.ps.for
 /* 게임 중단: 점수를 지우고 몸풀기로 돌아간다 */
 function halt(why) { N.ps.forEach(p => { p.score = p.out = p.at = 0; }); N.phase = 'warm'; N.win = null; share(); hooks.stop(why); }
 export function stopMatch() { if (N.mode !== 'host' || !N.act || N.phase !== 'play') return; halt(); }
-/* 방장의 판정: 이미 탈락했거나 막 다시 나온 사람은 맞지 않는다 */
-function judge(by, to) {
-  const now = performance.now(), p = player(by); if (by === to || !p || !player(to) || N.phase === 'end' || (dead.get(to) || 0) > now) return;
+/* 방장의 판정: 이미 탈락했거나 막 다시 나온 사람은 맞지 않는다. g 수류탄 (자기 것에 맞으면 점수 없이 탈락) */
+function judge(by, to, g = false) {
+  const now = performance.now(), p = player(by); if ((by === to && !g) || !p || !player(to) || N.phase === 'end' || (dead.get(to) || 0) > now) return;
   dead.set(to, now + DOWN + SAFE);
-  if (N.phase === 'play') { p.at = ++seq; player(to).out++; if (++p.score >= GOAL) { N.phase = 'end'; N.win = by; } }
-  N.act.kill.send({ by, to }); hooks.kill({ by, to }); share();
+  if (N.phase === 'play') { player(to).out++; if (by !== to) { p.at = ++seq; if (++p.score >= GOAL) { N.phase = 'end'; N.win = by; } } }
+  N.act.kill.send({ by, to, g }); hooks.kill({ by, to, g }); share();
 }
-export function claim(to) { if (N.mode === 'host') judge(N.self, to); else if (N.host) N.act.hit.send({ to }, N.host); }
+export function claim(to, g = false) { if (N.mode === 'host') judge(N.self, to, g); else if (N.host) N.act.hit.send({ to, g }, N.host); }
+export function sendToss(p, v, t) { if (N.act) N.act.toss.send({ p: [r3(p.x), r3(p.y), r3(p.z)], v: [r3(v.x), r3(v.y), r3(v.z)], t: r3(t) }); }
+export function sendBurst(p) { if (N.act) N.act.burst.send({ p: [r3(p.x), r3(p.y), r3(p.z)] }); }
 export function sendShot(p, v, o) { if (N.act) { const a = q => [r3(q.x), r3(q.y), r3(q.z)]; N.act.shot.send({ p: a(p), v: a(v), o: a(o) }); } }
 export function sendSnap(dt, me) {
   if (!N.act || !me.in) return; N.sendT += dt; if (N.sendT < 1 / HZ) return; N.sendT = 0;
   /* 놀이기구에 탔으면 몇 번 발판의 어느 자리인지도 보낸다 */
   const o = me.on && me.on.key ? me.on : null, q = me.pos;
-  N.act.snap.send({ t: Math.round(performance.now()), x: r3(q.x), y: r3(q.y), z: r3(q.z), w: r3(me.yaw), p: r3(me.pitch), c: me.crouched ? 1 : 0, g: me.ground ? 1 : 0, r: me.running ? 1 : 0, a: me.aiming ? 1 : 0, k: o ? o.key : 0, u: o ? [r3(q.x - o.at.x), r3(q.y - o.at.y), r3(q.z - o.at.z)] : 0 });
+  N.act.snap.send({ t: Math.round(performance.now()), x: r3(q.x), y: r3(q.y), z: r3(q.z), w: r3(me.yaw), p: r3(me.pitch), c: me.crouched ? 1 : 0, g: me.ground ? 1 : 0, r: me.running ? 1 : 0, a: me.aiming ? 1 : 0, l: r3(me.rel || 0), n: me.nadeN || 0, k: o ? o.key : 0, u: o ? [r3(q.x - o.at.x), r3(q.y - o.at.y), r3(q.z - o.at.z)] : 0 });
 }
 function gotSnap(d, id) {
   if (!d || !['t', 'x', 'y', 'z', 'w', 'p'].every(k => fin(d[k]))) return;
@@ -131,5 +136,5 @@ export function sample(id) {
   for (let k = b.length - 2; k >= 0; k--) { if (b[k].t <= T) { a = b[k]; c = b[k + 1]; u = Math.min(1, (T - a.t) / (c.t - a.t)); break; } if (k === 0) a = c = b[0]; }
   let A = spot(a); const C = spot(c); if (Math.hypot(C.x - A.x, C.z - A.z) > 3) { a = c; A = C; }
   const L = k => A[k] + (C[k] - A[k]) * u, dw = Math.atan2(Math.sin(c.w - a.w), Math.cos(c.w - a.w));
-  return { x: L('x'), y: L('y'), z: L('z'), yaw: a.w + dw * u, pitch: a.p + (c.p - a.p) * u, crouch: !!c.c, ground: !!c.g, run: !!c.r, aim: !!c.a, mx: C.s ? C.s.move.x : 0, mz: C.s ? C.s.move.z : 0 };
+  return { x: L('x'), y: L('y'), z: L('z'), yaw: a.w + dw * u, pitch: a.p + (c.p - a.p) * u, crouch: !!c.c, ground: !!c.g, run: !!c.r, aim: !!c.a, rel: fin(c.l) ? c.l : 0, nade: Math.max(0, Math.min(5, c.n | 0)), mx: C.s ? C.s.move.x : 0, mz: C.s ? C.s.move.z : 0 };
 }

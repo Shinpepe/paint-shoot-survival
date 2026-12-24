@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { rbox } from './shape.js';
 import { COLORS } from './net.js';
-import { makeActor, poseActor, poseArms, dropActor } from './actor.js';
+import { makeActor, poseActor, dropActor } from './actor.js';
 import { PI, Q, V3, FONT, rand, root, solids, begin, sheet, lettered, mat as plainMat, put, bake, scaleUV, box, B, C, art, lamp } from './kit.js';
 /* 밤의 뒷골목 60×60m. 북서 공사장 · 북동 야적장 · 남동 폐역 · 남서 빌라 골목 · 가운데 철망 농구장 (x+ 동쪽, z+ 남쪽)
    sky 하늘빛 · moon 달빛 · env 은은한 반사 · lamp 가로등 밝기 · decoys 사람 그래피티 수 (10까지) */
@@ -97,9 +97,7 @@ const POSES = [
 function portrait(renderer, rt, color, [kind, yaw, o, ph]) {
   const N = rt.width, A = makeActor(color, '', kind), s = new THREE.Scene(), v = o.run ? 7 : ph ? 3 : 0, S = Object.assign({ x: 0, y: 0, z: 0, yaw, pitch: 0, crouch: false, ground: true, run: false, aim: false, down: 0, safe: 0 }, o);
   const key = new THREE.DirectionalLight(0xffffff, 1.9); key.position.set(-3, 5, 6); s.add(A.root, key, new THREE.HemisphereLight(0xffffff, 0x8088a0, 1.7));
-  if (!v) A.legs.forEach((l, i) => { l.th.rotation.z = i ? 0.09 : -0.09; });
-  for (let i = 0; i < 50; i++) { S.x -= Math.sin(yaw) * v * 0.04; S.z -= Math.cos(yaw) * v * 0.04; if (i === 49 && v) A.ph = ph - v * 0.04 * 3.3; poseActor(A, S, 0.04); }
-  if (o.low) { A.aim.rotation.x = -0.5; poseArms(A); }
+  for (let i = 0; i < 50; i++) { S.x -= Math.sin(yaw) * v * 0.04; S.z -= Math.cos(yaw) * v * 0.04; if (i === 49 && v) A.ph = (ph > 2 ? 0.8 : 0.3) - v * 0.04 / 2.1; poseActor(A, S, 0.04); }
   const cam = new THREE.OrthographicCamera(-1.1, 1.1, 1.1, -1.1, 0.1, 20), px = new Uint8Array(N * N * 4); cam.position.set(S.x, 1, S.z + 6);
   renderer.setRenderTarget(rt); renderer.setClearColor(0x000000, 0); renderer.clear(); renderer.render(s, cam); renderer.readRenderTargetPixels(rt, 0, 0, N, N, px); renderer.setRenderTarget(null); renderer.setClearColor(0x000000, 1); dropActor(A);
   const layer = () => { const c = document.createElement('canvas'); c.width = c.height = N; return c; }, img = layer(), ig = img.getContext('2d'), D = ig.createImageData(N, N);

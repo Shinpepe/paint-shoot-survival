@@ -1,5 +1,5 @@
 import { N, colorOf, sample, claim } from './net.js';
-import { makeActor, poseActor, dropActor } from './actor.js';
+import { makeActor, poseActor, dropActor, actorShot } from './actor.js';
 import { playAt } from './sound.js';
 import { STRIDE, me } from './player.js';
 import { world } from './maps.js';
@@ -26,7 +26,7 @@ export function updateCrew(dt) {
     if (S.ground && !S.crouch) { c.walked += c.A.v * dt; if (c.walked > (S.run ? STRIDE.run : STRIDE.walk)) { c.walked = 0; playAt(S.run ? 'run' : 'step', c.A.root.position, S.run ? 1.3 : 0.8); } }
     /* 다시 나온 직후 0.3초는 숨긴다 (새 자리가 도착할 때까지) */
     if (c.down <= 0 && c.safe > 1.2) c.A.root.visible = false;
-    Object.assign(c.box, { x0: S.x - 0.3, x1: S.x + 0.3, y0: S.y, y1: S.y + (S.crouch ? 1.2 : 1.75), z0: S.z - 0.3, z1: S.z + 0.3 });
+    Object.assign(c.box, { x0: S.x - 0.3, x1: S.x + 0.3, y0: S.y, y1: S.y + (S.crouch ? 1.35 : 1.75), z0: S.z - 0.3, z1: S.z + 0.3 });
   }
 }
 const alive = () => [...crew.values()].filter(c => c.on && c.down <= 0);
@@ -35,3 +35,4 @@ export const crewSpots = () => alive().map(c => c.A.root.position);
 export function crewDown(id) { const c = crew.get(id); if (c) { c.down = 3; c.safe = 4.5; } }
 export function crewReset() { crew.forEach(c => { c.down = c.safe = 0; }); }
 export function crewHide() { crew.forEach(c => { c.A.root.visible = false; }); }
+export function crewShot(id) { const c = crew.get(id); if (c) actorShot(c.A); }

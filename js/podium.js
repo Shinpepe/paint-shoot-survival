@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { rbox } from './shape.js';
 import { N, COLORS } from './net.js';
-import { makeActor, poseActor, poseArms, dropActor } from './actor.js';
+import { makeActor, poseActor, dropActor } from './actor.js';
 import { play, fanfare } from './sound.js';
 /* 시상대: 광장에 숨겨 두었다가 게임이 끝나면 보여 준다. x·z 자리 · far 카메라 거리 */
 export const PODIUM = { x: 0, y: 0, z: 5, far: 8.2, fov: 32 };
@@ -46,7 +46,7 @@ export function buildPodium(s) {
 }
 function dress() {
   cast.forEach(dropActor); kind = N.gun;
-  cast = rank.map(p => { const A = makeActor(COLORS[p.slot], '', kind); A.legs.forEach((l, n) => { l.th.rotation.z = n ? 0.09 : -0.09; }); scene.add(A.root); return A; });
+  cast = rank.map(p => { const A = makeActor(COLORS[p.slot], '', kind); scene.add(A.root); return A; });
 }
 export function showPodium(list) { rank = list.slice(0, 3); T = next = pi = 0; paper.count = 0; set.visible = true; dress(); }
 export function hidePodium() { set.visible = false; cast.forEach(dropActor); cast = []; rank = []; }
@@ -66,11 +66,8 @@ export function updatePodium(dt) {
   sway.forEach((b, i) => { b.rotation.z = Math.sin(T * 1.1 + i * 2) * 0.035; b.rotation.x = Math.sin(T * 0.8 + i) * 0.02; });
   cast.forEach((A, i) => {
     const [x, h] = SPOT[i], u = Math.min(1, Math.max(0, (T - WHEN[i]) / 0.4)) - 1, hop = i ? 0 : Math.abs(Math.sin(T * 4.2)) * 0.07;
-    poseActor(A, { x: P.x + x, y: P.y + BASE + h + 0.03 + hop, z: P.z, yaw: Math.PI + [0, 0.12, -0.12][i], pitch: 0, crouch: false, ground: true, run: false, down: 0, safe: 0 }, dt);
-    /* 1등은 총을 치켜들고, 나머지는 총을 내리고 1등을 본다 */
-    if (i) { A.aim.rotation.x = -0.5 + Math.sin(T * 1.8 + i) * 0.025; A.head.rotation.set(0.14, (i === 1 ? 0.6 : -0.6) + Math.sin(T * 0.7 + i) * 0.12, 0); }
-    else { A.aim.position.y = 0.525; A.aim.rotation.x = 1.05 + Math.sin(T * 8.4) * 0.07; A.head.rotation.set(0.16, Math.sin(T * 0.9) * 0.25, 0); }
-    poseArms(A); A.root.scale.setScalar(Math.max(0.01, 1 + 2.7 * u * u * u + 1.7 * u * u));
+    poseActor(A, { x: P.x + x, y: P.y + BASE + h + 0.03 + hop, z: P.z, yaw: Math.PI + [0, 0.12, -0.12][i], pitch: 0, crouch: false, ground: true, run: false, down: 0, safe: 0, low: i ? 1 : 0, cheer: i ? 0 : 1 + Math.sin(T * 8.4) * 0.07, look: i ? [0.14, (i === 1 ? 0.6 : -0.6) + Math.sin(T * 0.7 + i) * 0.12] : [0.16, Math.sin(T * 0.9) * 0.25] }, dt);
+    A.root.scale.setScalar(Math.max(0.01, 1 + 2.7 * u * u * u + 1.7 * u * u));
   });
   for (let i = 0; i < paper.count; i++) {
     const b = bits[i];

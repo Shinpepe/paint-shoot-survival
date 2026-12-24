@@ -33,6 +33,9 @@ export function play(name, k = 1) {
   else if (name === 'boom') { puff(4200, 180, 0.8 * k, 0.4); tone(170, 45, 0.7 * k, 0.28); }
   else if (name === 'bang') { puff(3200, 350, 0.6 * k, 0.3); tone(260, 70, 0.4 * k, 0.14); }
   else if (name === 'end') { tone(740, 720, 0.35 * k, 0.45); tone(555, 540, 0.3 * k, 0.6); }
+  else if (name === 'pin') { tone(2600, 2000, 0.14 * k, 0.06); puff(4800, 2400, 0.16 * k, 0.05, 1.2); }
+  else if (name === 'toss') puff(900, 260, 0.35 * k, 0.22, 0.8, 0.05);
+  else if (name === 'burst') { puff(2400, 160, 0.9 * k, 0.5); tone(190, 45, 0.6 * k, 0.28); }
   else if (name === 'splat') puff(1500, 250, 0.5 * k, 0.12);
   else if (name === 'hit') { tone(900, 1300, 0.25 * k, 0.07); puff(1800, 300, 0.4 * k, 0.12); }
   else if (name === 'step' || name === 'run') foot(k, name === 'run');

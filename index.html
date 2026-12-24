@@ -15,6 +15,9 @@ canvas{display:block}
 #cross i:nth-child(3){right:var(--g)}#cross i:nth-child(4){left:var(--g)}
 #mark{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%) rotate(45deg);font-size:34px;opacity:0}
 #ammo{position:absolute;right:32px;bottom:26px;font:36px var(--big)}
+#slots{position:absolute;right:32px;bottom:76px;font-size:15px;white-space:pre}
+#tip{position:absolute;left:0;right:0;bottom:12%;text-align:center;font-size:16px}
+#cook{position:absolute;left:50%;top:50%;width:64px;height:64px;margin:-32px 0 0 44px}
 #top{position:absolute;left:50%;top:18px;transform:translateX(-50%);text-align:center;white-space:nowrap}
 #board{display:flex;gap:8px;justify-content:center;margin-bottom:8px}
 #board span{padding:6px 14px;border-radius:99px;font-weight:700;text-shadow:none;color:#fff}
@@ -82,7 +85,7 @@ button.t{height:36px;background:none;color:var(--soft)}button.t:hover{color:var(
   "trystero": "https://esm.run/trystero@0.26"
 }}</script>
 </head><body>
-<div id="hud"><div id="scope"></div><div id="cross"><i></i><i></i><i></i><i></i></div><div id="mark">+</div><div id="ammo"></div><div id="top"><div id="board"></div><div id="score"></div></div><div id="feed"></div><div id="big"></div></div>
+<div id="hud"><div id="scope"></div><div id="cross"><i></i><i></i><i></i><i></i></div><div id="mark">+</div><div id="ammo"></div><div id="slots"></div><div id="tip"></div><svg id="cook" viewBox="0 0 64 64" style="display:none"><circle cx="32" cy="32" r="25" fill="#0007" stroke="#0006" stroke-width="7"/><circle id="cookA" cx="32" cy="32" r="25" fill="none" stroke="#fff" stroke-width="7" stroke-dasharray="157.1" transform="rotate(-90 32 32)"/><text id="cookT" x="32" y="39" text-anchor="middle" font-size="19" font-weight="700" fill="#fff"></text></svg><div id="top"><div id="board"></div><div id="score"></div></div><div id="feed"></div><div id="big"></div></div>
 <div id="menu">
   <svg id="spill" viewBox="0 0 500 900" preserveAspectRatio="none" aria-hidden="true">
     <path fill="#ff4f7b" transform="translate(20 0)" d="M-20 0H402C432 60 384 110 410 170C436 230 470 240 456 300C442 352 388 362 394 430C400 500 450 510 440 580C430 640 380 650 388 720C396 790 440 810 426 900H-20Z"/>
@@ -96,7 +99,7 @@ button.t{height:36px;background:none;color:var(--soft)}button.t:hover{color:var(
     <div id="room" class="part" style="display:none"><div id="codeT"></div><button id="bLink">초대 링크 복사</button><div id="list"></div>
       <div id="guns" class="row" role="group" aria-label="총 고르기"></div><div id="maps" class="row" role="group" aria-label="맵 고르기"></div><button id="bStart">게임 시작</button><button id="bStop">게임 중단</button><button id="bPlay" class="p">들어가기</button><button id="bQuit" class="t">나가기</button></div>
     <p id="note" aria-live="polite"></p>
-    <div id="keys"><span><b>WASD</b>이동</span><span><b>Shift</b>달리기</span><span><b>Space</b>점프</span><span><b>C</b>앉기</span><span><b>좌클릭</b>쏘기</span><span><b>우클릭</b>조준</span><span><b>R</b>재장전</span><span><b>ESC</b>메뉴</span></div>
+    <div id="keys"><span><b>WASD</b>이동</span><span><b>Shift</b>달리기</span><span><b>Space</b>점프</span><span><b>C</b>앉기</span><span><b>좌클릭</b>쏘기</span><span><b>우클릭</b>조준</span><span><b>R</b>재장전</span><span><b>3</b>수류탄</span><span><b>1</b>총</span><span><b>ESC</b>메뉴</span></div>
   </div>
   <div id="set"><button id="bSet" aria-expanded="false" aria-controls="setBox">설정</button>
     <div id="setBox" hidden><label>마우스 감도<output id="sensT"></output><input type="range" id="sens" min="20" max="300" step="5"></label><label>소리 크기<output id="volT"></output><input type="range" id="vol" min="0" max="150" step="5"></label><button id="bReset" class="t">기본값으로</button></div></div>
