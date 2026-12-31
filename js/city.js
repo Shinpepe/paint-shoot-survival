@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { rbox } from './shape.js';
+import { relief, gritty } from './surface.js';
 /* 도심 60×60m. 북서 시장 · 북동 주차장 · 남동 공원 · 남서 주택가 · 가운데 광장. [종류, x, z, 폭, 깊이, 높이, 번호] (x+ 동쪽, z+ 남쪽) */
 const LIST = [
   ['wall', 0, -30.5, 62, 1, 5], ['wall', 0, 30.5, 62, 1, 5], ['wall', -30.5, 0, 1, 60, 5], ['wall', 30.5, 0, 1, 60, 5],
@@ -78,7 +79,9 @@ function tiled(w, h, d, u, v = u) {
 }
 const PAL = ['#f4e4cb', '#cde4e8', '#f5cfc2', '#dfe6c6'];
 const SHOP = [['분식', '#e5533d'], ['만화방', '#3d6fd0'], ['문구점', '#e09a1c'], ['세탁소', '#2f9e7a'], ['빵집', '#b9733a'], ['꽃집', '#d8568f'], ['사진관', '#5b6bb5'], ['철물점', '#56757f']];
+let panes = null;
 function glass(g, x, y, w, h) {
+  if (panes) panes.push([x, y, w, h]);
   g.fillStyle = '#fbfaf5'; g.fillRect(x - 5, y - 5, w + 10, h + 10);
   const a = g.createLinearGradient(x, y, x + w * 0.5, y + h); a.addColorStop(0, '#8fb4c8'); a.addColorStop(0.5, '#56788c'); a.addColorStop(1, '#3f5c6e'); g.fillStyle = a; g.fillRect(x, y, w, h);
   g.fillStyle = 'rgba(255,255,255,.18)'; g.beginPath(); g.moveTo(x + w * 0.15, y + h); g.lineTo(x + w * 0.5, y); g.lineTo(x + w * 0.72, y); g.lineTo(x + w * 0.37, y + h); g.fill();
@@ -106,6 +109,12 @@ const facade = (w, h, i, front) => tex(w * 64, h * 64, (g, W, H) => {
   }
   const a = g.createLinearGradient(0, H - 0.7 * m, 0, H); a.addColorStop(0, 'rgba(40,30,30,0)'); a.addColorStop(1, 'rgba(40,30,30,.3)'); g.fillStyle = a; g.fillRect(0, H - 0.7 * m, W, 0.7 * m);
 });
+/* 유리창만 매끈한 벽 */
+function wallMat(w, h, i, front) {
+  panes = []; const map = facade(w, h, i, front), P = panes; panes = null;
+  const gloss = tex(w * 64, h * 64, (g, W, H) => { g.fillStyle = 'rgb(0,255,0)'; g.fillRect(0, 0, W, H); g.fillStyle = 'rgb(0,26,110)'; for (const p of P) g.fillRect(...p); }); gloss.colorSpace = THREE.NoColorSpace;
+  return relief(mat({ map, roughnessMap: gloss, metalnessMap: gloss, metalness: 1 }), 0.5);
+}
 const stripes = c => tex(256, 32, (g, w, h) => { for (let i = 0; i < 8; i++) { g.fillStyle = i % 2 ? '#fffaf0' : c; g.fillRect(i * w / 8, 0, w / 8, h); } }, true);
 const signTex = (t, c) => tex(512, 112, (g, w, h) => { g.fillStyle = c; g.fillRect(0, 0, w, h); g.strokeStyle = 'rgba(255,255,255,.85)'; g.lineWidth = 6; g.strokeRect(10, 10, w - 20, h - 20); g.fillStyle = '#fff'; g.font = '800 70px "Apple SD Gothic Neo","Malgun Gothic",sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(t, w / 2, h / 2 + 4); });
 /* 바닥: 구역마다 다른 색. 물건 둘레의 어둑한 그늘도 여기에 그려 둔다 */
@@ -169,7 +178,7 @@ function inside(v) {
 const BUILD = {
   wall(t, A) { M(tiled(t.w, t.h, t.d, 4, 2.5), A.brick, t.x, t.h / 2, t.z); M(rbox(t.w + 0.16, 0.16, t.d + 0.16, 0.05), A.stone, t.x, t.h + 0.04, t.z); },
   house(t, A) {
-    const i = t.v, f = mat({ map: facade(t.w, t.h, i, true) }), s = mat({ map: facade(t.d, t.h, i, false) });
+    const i = t.v, f = wallMat(t.w, t.h, i, true), s = wallMat(t.d, t.h, i, false);
     M(new THREE.BoxGeometry(t.w, t.h, t.d), [s, s, A.roof, A.roof, f, f], t.x, t.h / 2, t.z); M(rbox(t.w + 0.35, 0.28, t.d + 0.35, 0.08), A.white, t.x, t.h + 0.04, t.z);
     const aw = mat({ map: stripes(SHOP[i][1]) }); aw.map.repeat.set(0.5, 1);
     for (const r of [1, -1]) { M(rbox(t.w - 0.8, 0.07, 0.75, 0.03), aw, t.x, 2.52, t.z + r * (t.d / 2 + 0.32)).rotation.x = r * 0.35; sign(SHOP[i][0], SHOP[i][1], 2.4, 0.44, t.x, 2.98, t.z + r * (t.d / 2 + 0.08)); }
@@ -251,9 +260,12 @@ function bake() {
 }
 export function buildCity(sc) {
   scene = sc; town = new THREE.Group(); scene.add(town);
-  const sky = tex(1024, 512, (g, w, h) => {
+  const sky = tex(2048, 1024, (g, w, h) => {
     const a = g.createLinearGradient(0, 0, 0, h); [[0, '#3d8ee3'], [0.4, '#a5d3f6'], [0.5, '#eef5f9'], [0.52, '#c5c9ce'], [1, '#9aa0a6']].forEach(s => a.addColorStop(...s)); g.fillStyle = a; g.fillRect(0, 0, w, h);
-    g.filter = 'blur(5px)'; for (let i = 0; i < 16; i++) { const x = rand(60, w - 60), y = rand(h * 0.2, h * 0.42); for (let j = 0; j < 7; j++) { g.fillStyle = 'rgba(255,255,255,.5)'; g.beginPath(); g.ellipse(x + rand(-34, 34), y + rand(-5, 4), rand(12, 26), rand(5, 10), 0, 0, 7); g.fill(); } }
+    g.filter = 'blur(3px)'; for (let i = 0; i < 20; i++) {
+      const x = rand(170, w - 170), y = rand(h * 0.22, h * 0.43), k = rand(0.6, 1.3), P = [...Array(16)].map(() => { const a = rand(-1, 1); return [x + a * 105 * k, y - rand(0, 20) * (1 - a * a) * k, (10 + 24 * (1 - a * a)) * k]; });
+      for (const [c, o] of [['rgba(150,182,214,.5)', 9], ['rgba(255,255,255,.85)', 0]]) { g.fillStyle = c; for (const [a, b, r] of P) { g.beginPath(); g.ellipse(a, b + o * k, r, r * 0.6, 0, 0, 7); g.fill(); } }
+    }
   });
   sky.mapping = THREE.EquirectangularReflectionMapping; scene.background = scene.environment = sky; scene.environmentIntensity = 0.65; scene.fog = new THREE.Fog(0xdfeaf2, 50, 150);
   scene.add(new THREE.HemisphereLight(0xdcecff, 0xb9a58f, 0.7));
@@ -269,13 +281,18 @@ export function buildCity(sc) {
     plaster0: plaster('#f0d9b8'), plaster1: plaster('#d8d0ee'), paint: [0xf2b632, 0x4aa3df, 0xe8eaec, 0x57b98a].map(c => mat({ color: c, roughness: 0.28 })), awning: ['#e5533d', '#2f9e7a', '#e09a1c', '#3d6fd0'].map(c => mat({ map: stripes(c) })),
   };
   A.leaf2 = mat({ map: A.leaf.map, color: 0xd9f0a0 });
-  const floor = new THREE.Mesh(new THREE.PlaneGeometry(62, 62).rotateX(-Math.PI / 2), mat({ map: groundTex(), roughness: 0.95 })); floor.receiveShadow = true; scene.add(floor);
+  relief(A.brick, -0.8); relief(A.wood, 0.7); relief(A.leaf, 1); relief(A.leaf2, 1); relief(A.plaster0, 0.5); relief(A.plaster1, 0.5);
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(62, 62).rotateX(-Math.PI / 2), gritty(mat({ map: groundTex(), roughness: 0.95 }))); floor.receiveShadow = true; scene.add(floor);
   THINGS.forEach(t => BUILD[t.kind](t, A));
   for (const [m, b] of PARTS) M(tiled(b.x1 - b.x0, b.y1 - b.y0, b.z1 - b.z0, m === 'wood' ? 1 : 2), A[m], (b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2, (b.z0 + b.z1) / 2);
   /* 담 너머 건물들 (그림자는 만들지 않는다) */
   const win = tex(256, 256, (g, w, h) => { g.fillStyle = '#fff'; g.fillRect(0, 0, w, h); for (let y = 0; y < 2; y++) for (let x = 0; x < 2; x++) glass(g, x * 128 + 34, y * 128 + 28, 60, 72); }, true);
   const T = ['#f6e2c8', '#cfe2ea', '#f3cfc4', '#e4e4ee', '#d9e6cb'].map(c => mat({ map: win, color: c }));
-  for (let i = 0; i < 40; i++) { const u = -42 + (i >> 2) * 9.3, r = rand(38, 46), w = rand(7, 11), d = rand(7, 11), h = rand(9, 25), s = i % 4; M(tiled(w, h, d, 5), T[i % 5], s === 0 ? u : s === 1 ? r : s === 2 ? -u : -r, h / 2, s === 0 ? r : s === 1 ? -u : s === 2 ? -r : u).castShadow = false; }
+  for (let i = 0; i < 40; i++) {
+    const u = -42 + (i >> 2) * 9.3, r = rand(38, 46), w = rand(7, 11), d = rand(7, 11), h = rand(9, 25), s = i % 4, X = s === 0 ? u : s === 1 ? r : s === 2 ? -u : -r, Z = s === 0 ? r : s === 1 ? -u : s === 2 ? -r : u, far = (g, m, x, y, z) => { M(g, m, x, y, z).castShadow = false; };
+    far(tiled(w, h, d, 5), T[i % 5], X, h / 2, Z); far(new THREE.BoxGeometry(w + 0.5, 0.6, d + 0.5), A.white, X, h + 0.1, Z);
+    if (i % 3) far(new THREE.BoxGeometry(2.4, 2, 2.4), A.roof, X + rand(-2, 2), h + 1.3, Z + rand(-2, 2)); if (i % 4 === 1) far(new THREE.CylinderGeometry(0.06, 0.06, 4, 6), A.roof, X, h + 2.4, Z);
+  }
   bake();
   const top = [0, 3.4, 0]; for (const b of [[-8, 5.7, -9], [12, 4.7, -4], [-7, 4.1, 9], [4, 5.7, 17.5]]) bunting(top, b); bunting([-19, 4.7, -13], [-3, 5.7, -20]); bunting([-8, 5.7, -17], [-3, 5.7, -26]);
   return { solids: SOLIDS, spawns: SPAWNS, spots: SPOTS };

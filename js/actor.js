@@ -6,7 +6,7 @@ import { ss, mix } from './shape.js';
 import { groundAt } from './solids.js';
 import { makeToss, nadeClock, tossBody } from './toss.js';
 /* 상체를 숙이는 정도(rad): walk 걷기 · back 뒤로 걷기 · run 달리기 · crouch 앉기 */
-export const LEAN = { walk: 0.13, back: 0.05, run: 0.3, crouch: 0.2 };
+export const LEAN = { walk: 0.13, back: 0.05, run: 0.3, crouch: 0.6 };
 /* 캐릭터: 원점 = 발바닥, 앞 = −z. root → 다리 뼈들 · lean → up(머리 · 팔 · 총) */
 const V3 = THREE.Vector3, Quat = THREE.Quaternion, PI = Math.PI, v3 = a => new V3(a[0], a[1], a[2]), ar = v => [v.x, v.y, v.z], eul = (x, y, z) => new Quat().setFromEuler(new THREE.Euler(x, y, z, 'YXZ'));
 const add = (a, b, k = 1) => a.map((v, i) => v + b[i] * k), sub = (a, b) => a.map((v, i) => v - b[i]), nrm = a => { const l = Math.hypot(...a) || 1; return a.map(v => v / l); };
@@ -121,12 +121,12 @@ export function poseActor(A, S, dt) {
   let want = 0; if (mv > 0.05 && !F) { const yf = Math.atan2(-dx, -dz), yb = yf > 0 ? yf - PI : yf + PI, cost = (c, b) => Math.abs(c) + (long && c > 0.1 ? 0.4 : 0) + (b ? 0.1 : 0); want = (cost(yf, 0) <= cost(yb, 1) ? yf : yb) * 0.62 * Math.min(1, mv * 1.2); } A.hy = go(A.hy, want, 9);
   const hy = A.hy, fore = -dx * Math.sin(hy) - dz * Math.cos(hy), bk = ss(0.3, -0.3, fore), H = mix(mix(0.34, 0.37, run), 0.18, sit) * (1 - 0.2 * Math.abs(dx) - 0.15 * Math.max(0, dz)), lift = mix(mix(0.13, 0.27, run), 0.07, sit), duty = mix(mix(0.36, 0.34, run), 0.6, sit), was = Math.floor(A.ph * 2);
   if (ok && S.ground) A.ph += dist / (2 * H / duty) * (1 - air); const ph = A.ph, wave = Math.sin(ph * 2 * PI);
-  const hipY = mix(mix(0.882, mix(0.814, 0.79, run), mv * (1 - air)), 0.5, sit) - Math.cos(ph * 4 * PI) * mix(0.012, 0.028, run) * step * (1 - sit) + A.dip, yaw = wave * mix(0.06, 0.12, run) * step * (fore < 0 ? -1 : 1), hq = eul(0, hy - yaw * 0.6, wave * 0.03 * step), hp = new V3(wave * 0.012 * step, hipY, 0.01 + 0.03 * sit);
+  const hipY = mix(mix(0.882, mix(0.814, 0.79, run), mv * (1 - air)), 0.38, sit) - Math.cos(ph * 4 * PI) * mix(0.012, 0.028, run) * step * (1 - sit) + A.dip, yaw = wave * mix(0.06, 0.12, run) * step * (fore < 0 ? -1 : 1), hq = eul(0, hy - yaw * 0.6, wave * 0.03 * step), hp = new V3(wave * 0.012 * step, hipY, 0.01 + 0.16 * sit);
   if (F) { hp.lerp(new V3(0, F[0], F[1]), fw); hq.slerp(eul(F[2], 0, 0), fw); } bn[B.hip].position.copy(hp); bn[B.hip].quaternion.copy(hq);
   for (let i = 0; i < 2; i++) {
     const s = i ? 1 : -1, f = foot(ph + i * 0.5, H, lift, duty), fb = footB(ph + i * 0.5, lift, duty), fr = mix(f.r, fb.r, bk) * mix(0.5, 1, Math.min(1, Math.abs(fore))), sz = i ? mix(0.1, 0.19, sit) : mix(-0.08, -0.18, sit), b = ry([s * mix(mix(0.118, 0.1, mv), 0.15, sit), 0, sz * (1 - mv)], hy);
     const P = new V3(b[0] - dx * f.z * mv, ANK + mix(i ? 0.075 * sit : 0, mix(f.y, fb.y, bk), mv), b[2] - dz * f.z * mv + 0.005 + 0.015 * sit); let r = mix(i ? -0.85 * sit : 0, fr, mv), pole = ry([s * mix(0.1, 0.3, sit), 0.05, -1], hy);
-    if (air > 0.001) { const a = ry([s * 0.11, 0, i ? 0.22 : -0.1], hy); P.lerp(new V3(a[0], hipY - (i ? 0.54 : 0.4), a[2]), air); r = mix(r, -0.45, air); }
+    if (air > 0.001) { const a = ry([s * 0.11, 0, i ? 0.22 : -0.1], hy); P.lerp(new V3(a[0], hipY - (i ? 0.54 : 0.4) * (1 - 0.45 * sit), a[2]), air); r = mix(r, -0.45, air); }
     if (F) { const k = curve(FALL.foot[i], t), u = ss(0.4, 0.9, t); P.lerp(new V3(s * mix(0.12, 0.16, ss(0.6, 1.1, t)), k[1], k[0]), fw); r = mix(r, k[2], fw); pole = add(pole.map(v => v * (1 - u)), [s * 0.3, 1, -0.25], u); }
     const J = new V3(s * HX, 0, 0).applyQuaternion(hq).add(hp), K = v3(bend(ar(J), ar(P), pole, TL, SL)), d = P.clone().sub(K).normalize(), th = bn[B.thL + i], ft = bn[B.footL + i]; P.copy(K).addScaledVector(d, SL);
     /* 발목은 정강이에서 46도까지만 꺾인다 */
@@ -183,12 +183,12 @@ export function poseActor(A, S, dt) {
   A.gear.visible = !nk; if (nk) { A.toss.root.rotation.y = tws; A.toss.pose(A.gt, under, new V3(wave * 0.008 * step, Math.sin(ph * 4 * PI + 0.6) * 0.008 * step, 0)).forEach((a, i) => { const [s, e, w] = a.map(p => v3(ry(ar(p), tws))); setLimb(bn, i ? B.armL : B.armR, s, e, w.clone().addScaledVector(e.clone().sub(w).normalize(), 0.012), 0.11); A.el[i] = e; }); } else A.toss.hide();
   /* ── 머리 ── 조준하면 눈을 조준기에 맞춘다 */
   const hb = bn[B.head], nb = bn[B.neck], look = S.look || [0, 0], hd = new Quat().setFromEuler(new THREE.Euler(mix(Math.max(-0.8, Math.min(0.8, pitch)) + look[0], F ? F[4] : 0, fw), look[1] * (1 - fw), (long ? -0.32 : 0) * aim + (F ? 0.18 * ss(0.25, 1.05, t) : 0), 'YXZ')), nq = new V3(0, -0.1, 0.02);
-  hb.quaternion.copy(hd); hb.position.set(0, HEADY, -0.025 - 0.03 * A.ln + (F ? 0.115 * ss(0.72, 1.12, t) : 0)).sub(nq).add(nq.applyQuaternion(hd));
+  hb.quaternion.copy(hd); hb.position.set(0, HEADY - 0.05 * sit, -0.025 - 0.03 * A.ln + (F ? 0.115 * ss(0.72, 1.12, t) : 0)).sub(nq).add(nq.applyQuaternion(hd));
   if (aim > 0.001) { const eye = new V3(long ? 0.043 : 0, 0.016, -0.1).multiplyScalar(HS).applyQuaternion(hd), d = new V3(0, SIGHT[kind], long ? -0.13 : 0.33).applyQuaternion(q).add(pos).sub(eye).sub(hb.position); if (d.length() > 0.17) d.setLength(0.17); hb.position.addScaledVector(d, aim); }
   const n0 = new V3(0, 1.36, 0.012), nd = new V3(0, -0.07, 0.018).applyQuaternion(hd).add(hb.position).sub(n0); nb.position.copy(n0).addScaledVector(nd, 0.5); nb.scale.y = Math.max(0.7, nd.length() / 0.15); nb.quaternion.setFromUnitVectors(new V3(0, 1, 0), nd.normalize());
 
   /* 공중에서 맞으면 땅까지 떨어진다 */
-  let y = S.y; if (F) { const g = groundAt(S.x, S.z); if (g < y) y = Math.max(g, y - 9 * t * t); }
+  let y = S.y; if (F) { const g = groundAt(S.x, S.z, S.y + 0.1); if (g < y) y = Math.max(g, y - 9 * t * t); }
   A.root.position.set(S.x, y, S.z); A.root.rotation.set(0, S.yaw, 0); A.root.visible = F ? t < 2.8 : !(S.safe > 0 && Math.floor(S.safe * 10) % 2); if (A.tag) { A.tag.position.y = hp.y + 1.1; A.tag.visible = !F; }
   return S.ground && Math.floor(A.ph * 2) !== was;
 }

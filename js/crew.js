@@ -1,7 +1,7 @@
 import { N, colorOf, sample, claim } from './net.js';
 import { makeActor, poseActor, dropActor, actorShot } from './actor.js';
 import { playAt } from './sound.js';
-import { STRIDE, me } from './player.js';
+import { STRIDE, T, me } from './player.js';
 import { world } from './maps.js';
 
 /* 다른 사람들: 받은 몸을 캐릭터로 그리고, 내 탄에 맞으면 방장에게 알린다 */
@@ -26,7 +26,7 @@ export function updateCrew(dt) {
     if (S.ground && !S.crouch) { c.walked += c.A.v * dt; if (c.walked > (S.run ? STRIDE.run : STRIDE.walk)) { c.walked = 0; playAt(S.run ? 'run' : 'step', c.A.root.position, S.run ? 1.3 : 0.8); } }
     /* 다시 나온 직후 0.3초는 숨긴다 (새 자리가 도착할 때까지) */
     if (c.down <= 0 && c.safe > 1.2) c.A.root.visible = false;
-    Object.assign(c.box, { x0: S.x - 0.3, x1: S.x + 0.3, y0: S.y, y1: S.y + (S.crouch ? 1.35 : 1.75), z0: S.z - 0.3, z1: S.z + 0.3 });
+    Object.assign(c.box, { x0: S.x - 0.3, x1: S.x + 0.3, y0: S.y, y1: S.y + (S.crouch ? T.crouch : T.stand), z0: S.z - 0.3, z1: S.z + 0.3 });
   }
 }
 const alive = () => [...crew.values()].filter(c => c.on && c.down <= 0);

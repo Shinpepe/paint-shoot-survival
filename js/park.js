@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { rbox } from './shape.js';
 import { PI, Q, V3, UP, FONT, rand, mix, root, solids, bulbs, begin, sheet, lettered, mat, dot, put, bake, ride, place, scaleUV, box, S, B, C, circ, tube, cone, ball, ring, bar, leg, art, steps, row, bulb, lamp, zone, check } from './kit.js';
+import { relief, gritty } from './surface.js';
 /* 노을 놀이공원 60×60m. 북서 대관람차 · 북동 바이킹 · 남동 귀신의 집 · 남서 부스 골목 · 서 찻잔 · 동 범퍼카 · 가운데 회전목마 (x+ 동쪽, z+ 남쪽)
    sun 햇빛 · sky 하늘빛 · env 은은한 반사 · lamp 전등 밝기 */
 export const DUSK = { sun: 2.7, sky: 0.85, env: 0.6, lamp: 1 };
@@ -52,6 +53,7 @@ function materials() {
     clock: shine(256, 256, (g, w) => { dot(g, 128, 128, 126, '#dcb25a'); dot(g, 128, 128, 112, '#fff3d6'); g.strokeStyle = '#3a3150'; g.lineCap = 'round'; for (let i = 0; i < 12; i++) { const a = i * PI / 6; g.lineWidth = i % 3 ? 5 : 11; g.beginPath(); g.moveTo(128 + Math.sin(a) * 88, 128 - Math.cos(a) * 88); g.lineTo(128 + Math.sin(a) * 102, 128 - Math.cos(a) * 102); g.stroke(); } for (const [a, l, k] of [[3.4, 50, 13], [1.2, 78, 8]]) { g.lineWidth = k; g.beginPath(); g.moveTo(128, 128); g.lineTo(128 + Math.sin(a) * l, 128 - Math.cos(a) * l); g.stroke(); } dot(g, 128, 128, 10, '#3a3150'); }, 0.5),
   };
   M.leaf2 = T(M.leaf.map, 0xe4c878, 1.2);
+  for (const k of ['teal', 'violet', 'plum', 'navy', 'wood', 'stone', 'leaf', 'leaf2']) relief(M[k], 1); for (const k of ['cream', 'lilac', 'mint']) relief(M[k], 0.6); relief(M.check, 0.4);
 }
 
 /* ── 놀이기구 ── */
@@ -260,7 +262,7 @@ function booth(x, z, f, name, awn, c) {
   sign(name, c, 2.7, 0.5, x, 2.98, z + f * 1.3, f > 0 ? 0 : PI); for (let i = 0; i < 5; i++) { const a = x - 1.5 + i * 0.75; if (i % 2) tube(M.sP, 0.16, 0.12, 0.3, a, 1.21, z + f * 0.3, 5, 1, 16); else ball([M.cTeal, M.cViolet, M.gold][i >> 1], 0.15, a, 1.2, z + f * 0.35); }
 }
 function kiosk(x, z, awn, name, c, face) {
-  zone(name, x - 1.3, x + 1.3, z - 1.3, z + 1.3); C(M.cream, x, z, 2.2, 2.2, 2.5); box(M.stone, x, 0.15, z, 2.28, 0.3, 2.28); S(x - 1.3, x + 1.3, 2.4, 2.62, z - 1.3, z + 1.3); put(rbox(2.6, 0.16, 2.6, 0.05), M.white, x, 2.52, z); cone(awn, 1.8, 1, x, 3.1, z, 8, 4, PI / 4); ball(M.gold, 0.13, x, 3.65, z);
+  zone(name, x - 1.3, x + 1.3, z - 1.3, z + 1.3); C(M.cream, x, z, 2.2, 2.2, 2.5); box(M.stone, x, 0.15, z, 2.28, 0.3, 2.28); S(x - 1.3, x + 1.3, 2.4, 2.62, z - 1.3, z + 1.3); S(x - 1, x + 1, 2.62, 3.6, z - 1, z + 1); put(rbox(2.6, 0.16, 2.6, 0.05), M.white, x, 2.52, z); cone(awn, 1.8, 1, x, 3.1, z, 8, 4, PI / 4); ball(M.gold, 0.13, x, 3.65, z);
   for (let i = 0; i < 4; i++) { const ry = i * Q; art(i % 2 === (Math.abs(face) === Q ? 1 : 0) ? M.win : M.prize, 1.5, 0.95, x + Math.sin(ry) * 1.1, 1.5, z + Math.cos(ry) * 1.1, ry, 0.016); place(x, 0, z, ry, () => { box(M.white, 0, 0.98, 1.16, 1.74, 0.07, 0.2); for (const s of [-1, 1]) box(M.gold, s * 1.04, 1.3, 1.08, 0.12, 2.3, 0.1); }); } sign(name, c, 1.7, 0.42, x + Math.sin(face) * 1.33, 2.5, z + Math.cos(face) * 1.33, face, false);
 }
 const hedge = (x, z, w, d) => { zone('화단', x - w / 2, x + w / 2, z - d / 2, z + d / 2); S(x - w / 2, x + w / 2, 0, 1.3, z - d / 2, z + d / 2); box(M.stone, x, 0.24, z, w, 0.48, d); box(M.leaf, x, 0.86, z, w - 0.08, 0.84, d - 0.08); for (let i = 0; i < Math.max(w, d) * 5; i++) ball([M.white, M.cViolet, M.gold][i % 3], 0.07, x + rand(-0.46, 0.46) * (w - 0.1), 1.28, z + rand(-0.46, 0.46) * (d - 0.1)); };
@@ -371,9 +373,12 @@ export function buildPark(r) {
   const rides = layout(), coast = coaster(), tick = t => { coast(t); turn(rides, t); swing(rides.ship, t); creak(rides.doors, t); rides.doors.haunt(t); trot(rides.merry, t); stir(rides.cups, t); };
   /* 담 너머 건물들 (롤러코스터보다 바깥) */
   const win = sheet(256, 256, (g, w, h) => { g.fillStyle = '#fff'; g.fillRect(0, 0, w, h); for (let i = 0; i < 16; i++) { g.fillStyle = Math.random() < 0.45 ? '#ffd890' : '#5c5474'; g.fillRect(i % 4 * 64 + 17, (i >> 2) * 64 + 14, 30, 36); } }, true), far = [0xa98cae, 0xc79a9c, 0x9088b4].map(c => mat({ map: win, color: c }, 10));
-  for (let i = 0; i < 52; i++) { const u = -57 + (i >> 2) * 9.5, d = rand(50, 57), h = rand(8, 24), s = i % 4; box(far[i % 3], s === 0 ? u : s === 1 ? d : s === 2 ? -u : -d, h / 2, s === 0 ? d : s === 1 ? -u : s === 2 ? -d : u, rand(7, 10.5), h, rand(7, 10.5), false); }
+  for (let i = 0; i < 52; i++) {
+    const u = -57 + (i >> 2) * 9.5, d = rand(50, 57), h = rand(8, 24), s = i % 4, w = rand(7, 10.5), e = rand(7, 10.5), X = s === 0 ? u : s === 1 ? d : s === 2 ? -u : -d, Z = s === 0 ? d : s === 1 ? -u : s === 2 ? -d : u;
+    box(far[i % 3], X, h / 2, Z, w, h, e, false); box(M.roof, X, h + 0.2, Z, w + 0.4, 0.5, e + 0.4, false); if (i % 3) box(M.roof, X + rand(-2, 2), h + 1.3, Z + rand(-2, 2), 2.2, 1.9, 2.2, false);
+  }
   put(new THREE.PlaneGeometry(200, 200), mat({ color: 0x86767f, roughness: 1 }), 0, -0.06, 0, false, 0, -Q); bake(root); check();
-  const floor = new THREE.Mesh(new THREE.PlaneGeometry(62, 62).rotateX(-Q), mat({ map: groundTex(), roughness: 0.95 })); floor.receiveShadow = true; root.add(floor);
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(62, 62).rotateX(-Q), gritty(mat({ map: groundTex(), roughness: 0.95 }))); floor.receiveShadow = true; root.add(floor);
   const I = new THREE.InstancedMesh(new THREE.SphereGeometry(0.06, 8, 6), M.lit, bulbs.length); bulbs.forEach((p, i) => I.setMatrixAt(i, _m.makeTranslation(p.x, p.y, p.z))); I.frustumCulled = false; root.add(I);
   root.background = root.environment = skyTex(); root.environmentIntensity = DUSK.env; root.fog = new THREE.Fog(0xdfa896, 55, 170); root.add(new THREE.HemisphereLight(0xd6c4f0, 0x94766c, DUSK.sky));
   const sun = new THREE.DirectionalLight(0xffc08a, DUSK.sun); sun.position.set(-61.5, 31.4, -29.3); sun.castShadow = true; sun.shadow.mapSize.set(4096, 4096); sun.shadow.bias = -0.0005; sun.shadow.normalBias = 0.05; Object.assign(sun.shadow.camera, { left: -46, right: 46, top: 46, bottom: -46, far: 170 }); root.add(sun); tick(0);

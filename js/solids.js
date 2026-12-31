@@ -1,6 +1,6 @@
 /* 모든 맵이 함께 쓰는 것. 지금 맵의 내용은 maps.js 가 채워 넣는다 */
 export const SOLIDS = [], SPAWNS = [];
-export const groundAt = (x, z) => SOLIDS.reduce((y, s) => x > s.x0 && x < s.x1 && z > s.z0 && z < s.z1 ? Math.max(y, s.y1) : y, 0);
+export const groundAt = (x, z, top = Infinity) => SOLIDS.reduce((y, s) => s.y1 <= top && x > s.x0 && x < s.x1 && z > s.z0 && z < s.z1 ? Math.max(y, s.y1) : y, 0);
 /* 선분 p → p+d 가 상자 b 에 처음 닿는 곳: { t 0..1, n 축, s 방향 } */
 export function segBox(p, d, b) {
   let t0 = 0, t1 = 1, n = null, sg = 0;

@@ -1,6 +1,6 @@
 /* 방 연결 (P2P). 방장이 명단·점수를 맡고, 맞았는지는 쏜 사람 화면에서 정한다.
    hello 들어가도 될까 · state 명단과 점수 · nope 거절 · snap 몸(초당 25번) · shot 쏜 탄 · hit 맞혔다(→방장) · kill 탈락(방장→모두) */
-const APP = 'paint-shoot-v1', V = 9, MAX = 4, HZ = 25, DELAY = 100, DOWN = 3000, SAFE = 1500;
+const APP = 'paint-shoot-v1', V = 10, MAX = 4, HZ = 25, DELAY = 100, DOWN = 3000, SAFE = 1500;
 export const GOAL = 10, COLORS = [0xff4f7b, 0x2f9bff, 0xffa81f, 0x35c46a];
 export const GUN_LIST = {
   rifle: { name: '소총', rule: '소총전' },

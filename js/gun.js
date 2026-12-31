@@ -33,13 +33,13 @@ export function spreadNow() {
   const sp = Math.hypot(me.vel.x, me.vel.z), base = !me.ground ? GUN.air : me.running ? GUN.run : sp > 0.5 ? GUN.move : GUN.still;
   return (base + gun.bloom) * (me.crouched ? 0.6 : 1) * (1 - GUN.ads * gun.aim);
 }
-function shoot(camera) {
+function shoot(camera, dt) {
   const a = Math.random() * 6.283, r = spreadNow() * Math.sqrt(Math.random());
   camera.getWorldDirection(_d); _r.set(1, 0, 0).applyQuaternion(camera.quaternion); _u.set(0, 1, 0).applyQuaternion(camera.quaternion);
   _d.addScaledVector(_r, Math.cos(a) * r).addScaledVector(_u, Math.sin(a) * r).normalize();
   view.muzzle.getWorldPosition(_o).sub(camera.position);
   spawnShot(camera.position, _d.multiplyScalar(GUN.speed), _o, color, GUN.drop, gun.by); if (gun.onShot) gun.onShot(camera.position, _d, _o);
-  gun.ammo--; gun.shots++; gun.cool = GUN.rate; gun.tap = 0; gun.kick = 1; gun.bloom = Math.min(0.035, gun.bloom + GUN.bloom);
+  gun.ammo--; gun.shots++; gun.cool = GUN.rate + (gun.cool > -dt ? gun.cool : 0); gun.tap = 0; gun.kick = 1; gun.bloom = Math.min(0.035, gun.bloom + GUN.bloom);
   me.pitch = Math.min(1.5, me.pitch + GUN.kick * (1 - 0.4 * gun.aim)); me.yaw += (Math.random() - 0.5) * GUN.kick; play(GUN.sound);
 }
 export function updateGun(dt, input, camera) {
@@ -53,6 +53,6 @@ export function updateGun(dt, input, camera) {
   if (me.nade) { gun.tap = 0; show(dt); return; }
   if (gun.reloadT > 0) { gun.reloadT -= dt; if (gun.reloadT <= 0) { gun.ammo = GUN.mag; play('click'); } }
   else if ((input.reload && gun.ammo < GUN.mag) || (gun.ammo <= 0 && gun.cool <= 0)) { gun.reloadT = GUN.reload; play('click'); }
-  else if ((GUN.auto ? input.fire : gun.tap > 0) && gun.cool <= 0 && gun.ammo > 0) shoot(camera);
+  else if ((GUN.auto ? input.fire : gun.tap > 0) && gun.cool <= 0 && gun.ammo > 0) shoot(camera, dt);
   show(dt);
 }

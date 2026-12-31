@@ -3,6 +3,8 @@ import { rbox } from './shape.js';
 import { COLORS } from './net.js';
 import { makeActor, poseActor, dropActor } from './actor.js';
 import { PI, Q, V3, FONT, rand, root, solids, begin, sheet, lettered, mat as plainMat, put, bake, scaleUV, box, B, C, art, lamp } from './kit.js';
+import { relief } from './surface.js';
+import { soak } from './gfx.js';
 /* 밤의 뒷골목 60×60m. 북서 공사장 · 북동 야적장 · 남동 폐역 · 남서 빌라 골목 · 가운데 철망 농구장 (x+ 동쪽, z+ 남쪽)
    sky 하늘빛 · moon 달빛 · env 은은한 반사 · lamp 가로등 밝기 · decoys 사람 그래피티 수 (10까지) */
 export const NIGHT = { sky: 1, moon: 1.2, env: 0.8, lamp: 1, decoys: 7 };
@@ -147,7 +149,8 @@ function facade(w, h, c, up, front, keep) {
     const a = g.createLinearGradient(0, H - m, 0, H); a.addColorStop(0, 'rgba(10,12,14,0)'); a.addColorStop(1, 'rgba(10,12,14,.5)'); g.fillStyle = a; g.fillRect(0, H - m, W, m);
   });
   const lit = sheet(w * m / 2, h * m / 2, (g, W, H) => { g.fillStyle = '#000'; g.fillRect(0, 0, W, H); g.fillStyle = '#d39a48'; for (const [x, y, k] of wins) if (k === 1) for (const i of [0, 0.58]) g.fillRect((x + i) * m / 2, Y(y + 1.15) / 2, 0.52 * m / 2, 1.15 * m / 2); });
-  return { m: mat({ map, emissiveMap: lit, emissive: 0xffffff, emissiveIntensity: 0.9 }), ac };
+  const gloss = sheet(w * m / 2, h * m / 2, (g, W, H) => { g.fillStyle = 'rgb(0,255,0)'; g.fillRect(0, 0, W, H); g.fillStyle = 'rgb(0,40,90)'; for (const [x, y, k] of wins) if (k < 2) g.fillRect(x * m / 2, Y(y + 1.15) / 2, 0.55 * m, 0.575 * m); }); gloss.colorSpace = THREE.NoColorSpace;
+  return { m: relief(mat({ map, roughnessMap: gloss, metalnessMap: gloss, metalness: 1, emissiveMap: lit, emissive: 0xffffff, emissiveIntensity: 0.9 }), 0.7), ac };
 }
 /* 벽면 자리 계산: u 는 맵 좌표(앞뒷면은 x, 옆면은 z), l 은 벽 왼쪽 끝에서 잰 거리 */
 const RY = { s: 0, n: PI, e: Q, w: -Q };
@@ -209,6 +212,7 @@ function materials() {
     metal: plain(0x4a5064, 0.5), dark: plain(0x323849), roof: plain(0x565a67), white: plain(0xb4b1aa), yellow: plain(0xbe9232), rust: plain(0x7c4a34), red: plain(0x9c4038), blue: plain(0x3f5f88), green: plain(0x4c6a58), bag: plain(0xa39a84), pipe: plain(0x9a9ca4), rubber: plain(0x22252c), dirt: plain(0x5a5148), gravel: plain(0x4d4a4a),
     bulb: new THREE.MeshBasicMaterial({ color: 0xffe2a6 }), cool: new THREE.MeshBasicMaterial({ color: 0xe4ecff }), warn: new THREE.MeshBasicMaterial({ color: 0xff4a3a }),
   }; M.net.userData.order = 1;
+    for (const k of ['conc', 'brick', 'brick2', 'wood', 'asph']) relief(M[k], 1); relief(M.train, 0.6, 0.6); M.cont.forEach(m => relief(m, 1.2, 0.6)); soak(M.asph);
 }
 function sky() {
   const t = sheet(2048, 1024, (g, w, h) => {
@@ -278,7 +282,11 @@ function layout() {
   wire([-27.6, 6.2, 22], [-22, 6.2, 22], 0.25); [M.red, M.white, M.blue, M.white, M.yellow].forEach((m, i) => box(m, -26.6 + i * 0.95, 5.7, 22, 0.6, 0.7, 0.03)); for (const x of [-27.6, -22]) box(M.metal, x, 5.5, 22, 0.07, 1.5, 0.07);
   /* 담 너머 도시 */
   const far = ['#3a3f56', '#453f58', '#364458'].map(c => { const on = [...Array(16)].map(() => Math.random() < 0.4), win = (g, a, b) => on.forEach((v, i) => { g.fillStyle = v ? a : b; g.fillRect(i % 4 * 64 + 16, (i >> 2) * 64 + 14, 32, 36); }); return mat({ map: sheet(256, 256, (g, w, h) => { g.fillStyle = c; g.fillRect(0, 0, w, h); win(g, '#e8bc74', '#252a3c'); }, true), emissiveMap: sheet(256, 256, (g, w, h) => { g.fillStyle = '#000'; g.fillRect(0, 0, w, h); win(g, '#b8843c', '#000'); }, true), emissive: 0xffffff, emissiveIntensity: 0.7 }, 10); });
-  for (let i = 0; i < 40; i++) { const u = -42 + (i >> 2) * 9.3, r = rand(39, 47), h = rand(9, 28), s = i % 4; box(far[i % 3], s === 0 ? u : s === 1 ? r : s === 2 ? -u : -r, h / 2, s === 0 ? r : s === 1 ? -u : s === 2 ? -r : u, rand(7, 11), h, rand(7, 11), false); }
+  for (let i = 0; i < 40; i++) {
+    const u = -42 + (i >> 2) * 9.3, r = rand(39, 47), h = rand(9, 28), s = i % 4, w = rand(7, 11), d = rand(7, 11), X = s === 0 ? u : s === 1 ? r : s === 2 ? -u : -r, Z = s === 0 ? r : s === 1 ? -u : s === 2 ? -r : u;
+    box(far[i % 3], X, h / 2, Z, w, h, d, false); box(M.dark, X, h + 0.2, Z, w + 0.4, 0.5, d + 0.4, false);
+    if (i % 3) box(M.dark, X + rand(-2, 2), h + 1.3, Z + rand(-2, 2), 2.2, 1.9, 2.2, false); if (i % 5 === 0) { box(M.dark, X, h + 2.4, Z, 0.1, 4, 0.1, false); put(new THREE.SphereGeometry(0.2, 10, 8), M.warn, X, h + 4.5, Z, false); }
+  }
 }
 /* 벽화 · 글자 · 낙서 · 벽보 · 균열 */
 function paintWalls() {

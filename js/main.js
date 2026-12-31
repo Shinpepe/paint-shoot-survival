@@ -12,10 +12,11 @@ import { LOBBY, SHOW, buildLobby, updateLobby, lobbyCam } from './lobby.js';
 import { LEAN } from './actor.js';
 import { buildPodium, showPodium, hidePodium, updatePodium, podiumCam, podiumTags, podiumTime } from './podium.js';
 import { NADE, nade, nadeHooks, buildNades, updateNade, updateNades, flyNade, endNade, clearNades, resetNade, stopNade, pickNade, putNade, pressNade, letNade, flipNade, cancelNade, cookNade, cookLeft } from './grenade.js';
+import { GFX, draw } from './gfx.js';
 
 const $ = s => document.querySelector(s), FOV = 80;
 const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
-renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5)); renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; renderer.shadowMap.autoUpdate = false;
 renderer.toneMapping = THREE.NeutralToneMapping; renderer.toneMappingExposure = 1.05;
 document.body.prepend(renderer.domElement);
 const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(FOV, 1, 0.05, 200); camera.rotation.order = 'YXZ'; scene.add(camera); ear.cam = camera;
@@ -147,16 +148,19 @@ $('#bStop').onclick = stopMatch;
 $('#bLink').onclick = () => { const u = location.origin + location.pathname + '?code=' + N.code; if (navigator.clipboard) navigator.clipboard.writeText(u).then(() => { $('#note').textContent = '링크를 복사했습니다'; }).catch(() => prompt('복사해서 보내세요', u)); else prompt('복사해서 보내세요', u); };
 $('#bPlay').onclick = () => { wake(); const p = cv.requestPointerLock(); if (p && p.catch) p.catch(() => { $('#note').textContent = '잠시 뒤 다시 시도해주세요'; }); };
 /* ── 설정: 이 컴퓨터에 저장된다 ── */
-const SENS = T.sens, BASE = { sens: 100, vol: 100 }, prefs = { ...BASE }; try { Object.assign(prefs, JSON.parse(localStorage.getItem('paint-set') || '{}')); } catch (e) {}
+const SENS = T.sens, BASE = { sens: 100, vol: 100, gfx: 'high' }, prefs = { ...BASE }; try { Object.assign(prefs, JSON.parse(localStorage.getItem('paint-set') || '{}')); } catch (e) {}
 const within = (v, lo, hi) => Number.isFinite(+v) ? Math.max(lo, Math.min(hi, +v)) : 100;
 function applyPrefs() {
   prefs.sens = within(prefs.sens, 20, 300); prefs.vol = within(prefs.vol, 0, 150); T.sens = SENS * prefs.sens / 100; setVolume(prefs.vol / 100);
   for (const k of ['sens', 'vol']) { $('#' + k).value = prefs[k]; $(`#${k}T`).textContent = prefs[k] + '%'; }
+  if (!['low', 'mid', 'high'].includes(prefs.gfx)) prefs.gfx = 'high'; GFX.quality = prefs.gfx;
+  document.querySelectorAll('[data-q]').forEach(b => { const on = b.dataset.q === prefs.gfx; b.className = on ? 'on' : ''; b.setAttribute('aria-pressed', on); });
   try { localStorage.setItem('paint-set', JSON.stringify(prefs)); } catch (e) {}
 }
 for (const k of ['sens', 'vol']) $('#' + k).oninput = e => { prefs[k] = e.target.value; applyPrefs(); };
 /* 소리 막대를 놓으면 그 크기로 한 번 들려준다 */
 $('#vol').onchange = () => { wake(); play('pop'); };
+$('#gfx').onclick = e => { const q = e.target.dataset.q; if (q) { prefs.gfx = q; applyPrefs(); } };
 $('#bReset').onclick = () => { Object.assign(prefs, BASE); applyPrefs(); };
 $('#bSet').onclick = () => { const b = $('#setBox'); b.hidden = !b.hidden; $('#bSet').setAttribute('aria-expanded', !b.hidden); };
 applyPrefs();
@@ -183,7 +187,7 @@ function hud() {
   $('#big').textContent = me.in && me.down > 0 && !fin.on ? `탈락! ${killer ? killer + '에게' : '내 수류탄에'} 맞았습니다\n${Math.ceil(me.down)}` : '';
 }
 const myBox = { id: '', box: {}, hit() { play('splat', 0.8); } };
-let last = performance.now(), time = 0, soloT = 0;
+let last = performance.now(), time = 0, soloT = 0, shadowT = 0, shadowOf = '';
 function loop(now) {
   requestAnimationFrame(loop);
   const dt = Math.max(0, Math.min(0.05, (now - last) / 1000)), m = multi(); last = now; time += dt;
@@ -207,8 +211,10 @@ function loop(now) {
     if (m && me.in && me.down <= 0) { const p = me.pos; myBox.id = N.self; Object.assign(myBox.box, { x0: p.x - 0.3, x1: p.x + 0.3, y0: p.y, y1: p.y + me.h, z0: p.z - 0.3, z1: p.z + 0.3 }); list.push(myBox); }
     updateNades(dt); updatePaint(dt, list, camera.position); sendSnap(dt, me);
   }
-  showGun(me.in && me.down <= 0 && !scoped() && !fin.show); input.reload = input.tap = false; camera.updateProjectionMatrix(); hud(); renderer.render(scene, camera);
+  showGun(me.in && me.down <= 0 && !scoped() && !fin.show); input.reload = input.tap = false; camera.updateProjectionMatrix(); hud();
+  shadowT += dt; if (shadowT >= 0.03 || shadowOf !== N.map) { renderer.shadowMap.needsUpdate = true; shadowT = 0; shadowOf = N.map; }
+  draw(renderer, scene, camera, N.map === 'slum');
 }
 ui(); requestAnimationFrame(loop);
 /* 콘솔에서 값 바꿔 보기: T.run = 8, GUN.speed = 80 */
-Object.assign(window, { T, GUN, me, LOBBY, LEAN });
+Object.assign(window, { GFX, T, GUN, me, LOBBY, LEAN });

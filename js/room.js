@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { rbox } from './shape.js';
 import { PI, Q, V3, FONT, rand, root, solids, begin, sheet, lettered, mat, dot, put, bake, ride, place, scaleUV, box, S, B, C, circ, tube, cone, ball, ring, bar, steps, row, lamp, zone, check } from './kit.js';
+import { relief } from './surface.js';
 /* 장난감 방 50×50m (게임 1m = 실제 9cm). 북서 침대 · 동 책상과 책장 · 남서 장난감 · 남동 인형의 집 (x+ 동쪽, z+ 남쪽)
    sun 햇빛 · sky 방 안 밝기 · env 은은한 반사 · lamp 전등 밝기 */
 export const ROOM = { sun: 2.2, sky: 1.5, env: 0.45, lamp: 1 };
@@ -367,7 +368,7 @@ const floorTex = () => sheet(2560, 2560, (g, W) => {
 const airTex = () => { const t = sheet(512, 256, (g, w, h) => { const a = g.createLinearGradient(0, 0, 0, h); [[0, '#fffaf0'], [0.45, '#f1e0c6'], [0.55, '#d9b78e'], [1, '#a57f5c']].forEach(s => a.addColorStop(...s)); g.fillStyle = a; g.fillRect(0, 0, w, h); g.fillStyle = '#eaf6ff'; g.fillRect(w * 0.18, h * 0.2, w * 0.16, h * 0.22); }); t.mapping = THREE.EquirectangularReflectionMapping; return t; };
 
 export function buildRoom(r) {
-  begin(r, '장난감 방', ROOM.lamp); pick = 0; puffs = []; materials(); pictures(); shell(); bed(); desk(); shelf(); castle(); toybox(); dollhouse(); toys();
+  begin(r, '장난감 방', ROOM.lamp); pick = 0; puffs = []; materials(); pictures(); for (const k of ['oak', 'dark', 'white', 'tie', 'card']) relief(M[k], 0.7); for (const k of ['red', 'blue', 'yellow', 'green', 'quilt']) relief(M[k], 1); relief(M.wall, 0.3); shell(); bed(); desk(); shelf(); castle(); toybox(); dollhouse(); toys();
   station('침대역', '#3f7396', 'x', -15, -7, -8.2, -6.2, -1); station('책상역', '#b9504a', 'z', 12.4, 14.4, -15.5, -10.2, -1); station('책장역', '#57875c', 'z', 14.1, 16.1, 5.6, 9.8, -1); station('장난감역', '#7a62a0', 'x', -14.5, -8, 17.3, 19.3, 1);
   const spawns = [[23, -17.5], [-17, 1], [23.3, 23.5], [-9.5, 23.5], [1.2, -19], [10.5, 23], [-12, -20, 0], [22.3, 14.5]], spots = [[3, -1], [-9, -2], [-3, 11], [10, 8], [10, -12.5], [1.2, -14.5], [8, -20.8], [-6, -14], [-16, 2.8], [-16.2, 9.5], [22.5, -6], [11.5, 17.5], [-5.5, 18], [21, -19]];
   for (const [x, z] of [...spawns, ...spots]) if (solids.some(s => s.y0 < 1.8 && s.y1 > 0.05 && x > s.x0 - 0.4 && x < s.x1 + 0.4 && z > s.z0 - 0.4 && z < s.z1 + 0.4)) console.warn(`[장난감 방] 서는 자리가 막힘: ${x}, ${z}`);
