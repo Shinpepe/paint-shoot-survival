@@ -13,8 +13,7 @@ import { LEAN } from './actor.js';
 import { buildPodium, showPodium, hidePodium, updatePodium, podiumCam, podiumTags, podiumTime } from './podium.js';
 import { NADE, nade, nadeHooks, buildNades, updateNade, updateNades, flyNade, endNade, clearNades, resetNade, stopNade, pickNade, putNade, pressNade, letNade, flipNade, cancelNade, cookNade, cookLeft } from './grenade.js';
 import { GFX, draw } from './gfx.js';
-import { painted, showLoad, hideLoad } from './cover.js';
-import { hitWay, aimHit, clearHit, showHit } from './hit.js';
+import { painted, showLoad, hideLoad, hitWay, aimHit, clearHit, showHit } from './screen.js';
 
 const $ = s => document.querySelector(s), FOV = 80;
 const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
