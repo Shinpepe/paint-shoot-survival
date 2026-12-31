@@ -5,14 +5,16 @@ import { buildPaint, updatePaint, spawnShot } from './paint.js';
 import { GUN, gun, buildGun, updateGun, spreadNow, setGun, setGunColor, showGun, scoped } from './gun.js';
 import { buildTargets, targetList, updateTargets, showTargets } from './target.js';
 import { buildCrew, updateCrew, crewTargets, crewSpots, crewDown, crewReset, crewHide, crewShot } from './crew.js';
-import { buildWorld, setMap, mixMap, tickMap } from './maps.js';
-import { N, GOAL, COLORS, GUN_LIST, MAP_LIST, hooks, player, colorOf, newCode, netOpen, netLeave, startMatch, stopMatch, setRule, sendShot, sendSnap, sendToss, sendBurst, claim, setStage, clock } from './net.js';
+import { buildWorld, setMap, mixMap, tickMap, world, hasMap } from './maps.js';
+import { N, GOAL, COLORS, GUN_LIST, MAP_LIST, hooks, player, colorOf, newCode, netOpen, netLeave, startMatch, stopMatch, setRule, sendShot, sendSnap, sendToss, sendBurst, claim, setStage, clock, sample } from './net.js';
 import { wake, play, playAt, ear, setVolume } from './sound.js';
 import { LOBBY, SHOW, buildLobby, updateLobby, lobbyCam } from './lobby.js';
 import { LEAN } from './actor.js';
 import { buildPodium, showPodium, hidePodium, updatePodium, podiumCam, podiumTags, podiumTime } from './podium.js';
 import { NADE, nade, nadeHooks, buildNades, updateNade, updateNades, flyNade, endNade, clearNades, resetNade, stopNade, pickNade, putNade, pressNade, letNade, flipNade, cancelNade, cookNade, cookLeft } from './grenade.js';
 import { GFX, draw } from './gfx.js';
+import { painted, showLoad, hideLoad } from './cover.js';
+import { hitWay, aimHit, clearHit, showHit } from './hit.js';
 
 const $ = s => document.querySelector(s), FOV = 80;
 const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
@@ -56,12 +58,20 @@ const nameOf = id => (player(id) || { name: '누군가' }).name;
 const multi = () => N.mode !== 'solo';
 gun.onShot = (p, v, o) => { if (multi()) sendShot(p, v, o); };
 nadeHooks.toss = (p, v, t) => { if (multi()) sendToss(p, v, t); };
+/* 어디서 맞았나: 총은 쏜 사람, 수류탄은 터진 자리. 터졌다는 소식이 늦게 오면 그때 알려 준다 */
+const blast = {}; let late = '';
+function wayOf(d) {
+  late = ''; clearHit(); const b = blast[d.by], s = d.g ? null : sample(d.by);
+  if (s) aimHit(camera, s, css(colorOf(d.by)));
+  else if (d.g) { if (b && performance.now() - b.t < 1500) aimHit(camera, b, css(colorOf(d.by))); else late = d.by; }
+}
 /* 내 수류탄이 터졌다: 가까이 있고 벽에 가리지 않은 사람이 맞는다. 나도 맞는다 */
 nadeHooks.burst = p => {
+  blast[N.self] = { x: p.x, z: p.z, t: performance.now() };
   if (multi()) sendBurst(p); if (fin.on) return; const from = { x: p.x, y: p.y + 0.15, z: p.z };
   const hit = b => Math.hypot(Math.max(b.x0 - p.x, 0, p.x - b.x1), Math.max(b.y0 - p.y, 0, p.y - b.y1), Math.max(b.z0 - p.z, 0, p.z - b.z1)) < NADE.radius && [0.1, 0.5, 0.9].some(k => sees(from, { x: (b.x0 + b.x1) / 2, y: b.y0 + (b.y1 - b.y0) * k, z: (b.z0 + b.z1) / 2 }));
   if (multi()) { for (const c of [...crewTargets()]) if (!(c.safe > 0) && hit(c.box)) { mark(); claim(c.id, true); } } else for (const t of [...targetList()]) if (hit(t.box)) t.hit();
-  const q = me.pos; if (me.down <= 0 && hit({ x0: q.x - 0.3, x1: q.x + 0.3, y0: q.y, y1: q.y + me.h, z0: q.z - 0.3, z1: q.z + 0.3 })) { if (multi()) claim(N.self, true); else { me.down = 3; killer = ''; play('hit'); } }
+  const q = me.pos; if (me.down <= 0 && hit({ x0: q.x - 0.3, x1: q.x + 0.3, y0: q.y, y1: q.y + me.h, z0: q.z - 0.3, z1: q.z + 0.3 })) { if (multi()) claim(N.self, true); else { me.down = 3; killer = ''; play('hit'); wayOf({ by: N.self, g: true }); } }
 };
 
 hooks.change = ui;
@@ -70,12 +80,16 @@ hooks.stop = why => { feed(why || '방장이 게임을 중단했습니다'); pla
 hooks.kill = d => {
   lastKill = d; feed(d.by === d.to ? `${nameOf(d.to)}, 자기 수류탄에 탈락` : `${nameOf(d.by)} → ${nameOf(d.to)}${d.g ? ' (수류탄)' : ''}`);
   if (d.to !== N.self) { crewDown(d.to); return; }
-  if (me.down <= 0) { me.down = 3; killer = d.by === d.to ? '' : nameOf(d.by); play('hit'); }
+  if (me.down <= 0) { me.down = 3; killer = d.by === d.to ? '' : nameOf(d.by); play('hit'); wayOf(d); }
 };
 const _p = new THREE.Vector3(), _v = new THREE.Vector3(), _o = new THREE.Vector3();
 hooks.shot = (d, id) => { _p.fromArray(d.p); spawnShot(_p, _v.fromArray(d.v), _o.fromArray(d.o), colorOf(id), GUN.drop, id); playAt(GUN.sound, _p, GUN.loud); crewShot(id); };
 hooks.toss = (d, id) => { flyNade(_p.fromArray(d.p), _v.fromArray(d.v), Math.max(0, Math.min(3, d.t)), colorOf(id), id); playAt('toss', _p, 1.5); };
-hooks.burst = (d, id) => endNade(id, new THREE.Vector3().fromArray(d.p), colorOf(id));
+hooks.burst = (d, id) => {
+  const p = new THREE.Vector3().fromArray(d.p); blast[id] = { x: p.x, z: p.z, t: performance.now() };
+  if (late === id && me.down > 0) { late = ''; aimHit(camera, blast[id], css(colorOf(id))); }
+  endNade(id, p, colorOf(id));
+};
 hooks.left = msg => { quit(); N.err = msg; ui(); };
 
 /* ── 메뉴 ── */
@@ -108,6 +122,13 @@ function result() {
   $('#rSwap').style.display = ''; $('#rGuns').style.display = 'none'; $('#result').classList.add('on'); if (N.mode === 'host' && locked()) document.exitPointerLock(); ui();
 }
 function unfinish() { fin.on = fin.show = false; hidePodium(); $('#end').classList.remove('on'); $('#result').classList.remove('on', 'go'); }
+/* 처음 여는 맵은 만드는 동안 화면이 멈춘다: 로딩 화면을 먼저 띄우고 나서 만든다 */
+const cover = { wait: false, go: false };
+async function openMap() {
+  if (cover.wait) return; cover.wait = true; showLoad(`${MAP_LIST[N.map].name} 준비 중`);
+  await painted(); await painted(); cover.wait = false; cover.go = true;
+  try { ui(); } finally { cover.go = false; await painted(); if (!cover.wait) hideLoad(); }
+}
 function ui() {
   const m = multi(), host = N.mode === 'host', first = host && N.phase !== 'play';
   const end = m && me.in && N.phase === 'end'; if (end && !fin.on) finish(); else if (!end && fin.on) unfinish();
@@ -118,7 +139,8 @@ function ui() {
   $('#bStop').style.display = host && N.phase === 'play' ? '' : 'none';
   $('#bPlay').className = first ? '' : 'p'; $('#bPlay').disabled = m && !player(N.self); $('#bPlay').textContent = me.in ? '계속하기' : m && N.phase === 'warm' ? '몸풀기' : '들어가기';
   document.querySelectorAll('[data-gun],[data-map]').forEach(b => { const on = b.dataset.gun ? b.dataset.gun === N.gun : b.dataset.map === N.map; b.className = on ? 'on' : ''; b.setAttribute('aria-pressed', on); b.disabled = m && (!host || N.phase === 'play'); });
-  if (setMap(N.map, N.round) && (clearNades(), me.in)) { respawn(); if (!m) updateTargets(0); if (!fin.on) feed(`${MAP_LIST[N.map].name} 맵으로 바뀌었습니다`); }
+  if (!hasMap(N.map) && !cover.go) openMap();
+  else if (setMap(N.map, N.round) && (clearNades(), me.in)) { respawn(); if (!m) updateTargets(0); if (!fin.on) feed(`${MAP_LIST[N.map].name} 맵으로 바뀌었습니다`); }
   if (gun.kind !== N.gun) camera.fov = FOV;
   if (m && me.in && !fin.on && gun.kind !== N.gun) feed(`${GUN_LIST[N.gun].rule}으로 바뀌었습니다`);
   $('#note').textContent = N.err; gun.by = N.self; setGun(N.gun); setGunColor(m ? colorOf(N.self) : COLORS[0]);
@@ -184,7 +206,9 @@ function hud() {
   const cl = up ? cookLeft() : null; $('#cook').style.display = cl === null ? 'none' : ''; if (cl !== null) { $('#cookA').style.strokeDashoffset = 157.1 * (1 - cl / NADE.fuse); $('#cookA').style.stroke = cl < 0.8 ? '#ff4343' : cl < 1.5 ? '#ffd23f' : '#fff'; $('#cookT').textContent = cl < 1 ? cl.toFixed(1) : Math.ceil(cl); }
   $('#score').textContent = !me.in ? '' : m ? (N.phase === 'warm' ? (N.mode === 'host' ? '몸풀기 중. Enter를 누르면 시작합니다' : '몸풀기 중. 방장이 곧 게임을 시작합니다') : `${GUN_LIST[N.gun].rule}, 먼저 ${GOAL}점을 얻으면 승리합니다`)
     : run.done ? `기록 ${run.t.toFixed(1)}초 / 최고 ${run.best.toFixed(1)}초. T를 누르면 다시` : `${run.n} / ${GOAL}   ${run.t.toFixed(1)}초`;
-  $('#big').textContent = me.in && me.down > 0 && !fin.on ? `탈락! ${killer ? killer + '에게' : '내 수류탄에'} 맞았습니다\n${Math.ceil(me.down)}` : '';
+  const out = me.in && me.down > 0 && !fin.on, sec = out ? Math.ceil(me.down) + hitWay.text : '', big = $('#big');
+  if (big.dataset.k !== sec) { big.dataset.k = sec; big.replaceChildren(...(out ? [`탈락! ${killer ? killer + '에게' : '내 수류탄에'} 맞았습니다\n`, el('small', hitWay.text && hitWay.text + '\n'), String(Math.ceil(me.down))] : [])); }
+  showHit(out);
 }
 const myBox = { id: '', box: {}, hit() { play('splat', 0.8); } };
 let last = performance.now(), time = 0, soloT = 0, shadowT = 0, shadowOf = '';
@@ -212,9 +236,19 @@ function loop(now) {
     updateNades(dt); updatePaint(dt, list, camera.position); sendSnap(dt, me);
   }
   showGun(me.in && me.down <= 0 && !scoped() && !fin.show); input.reload = input.tap = false; camera.updateProjectionMatrix(); hud();
-  shadowT += dt; if (shadowT >= 0.03 || shadowOf !== N.map) { renderer.shadowMap.needsUpdate = true; shadowT = 0; shadowOf = N.map; }
-  draw(renderer, scene, camera, N.map === 'slum');
+  shadowT += dt; if (shadowT >= 0.03 || shadowOf !== world.kind) { renderer.shadowMap.needsUpdate = true; shadowT = 0; shadowOf = world.kind; }
+  draw(renderer, scene, camera, world.kind === 'slum');
 }
-ui(); requestAnimationFrame(loop);
+ui(); requestAnimationFrame(loop); painted().then(hideLoad);
+/* 초대 링크 그림 저장: 첫 화면에서 콘솔에 poster() */
+async function poster() {
+  if (me.in || stage !== 'pick') return '첫 화면에서 실행해주세요';
+  const { savePoster } = await import('./poster.js'), keep = { ...LOBBY }, ratio = renderer.getPixelRatio();
+  await savePoster((w, h) => {
+    renderer.setPixelRatio(2); renderer.setSize(w, h, false); camera.aspect = w / h; Object.assign(LOBBY, { far: 3.8, side: 0.2 });
+    lobbyCam(camera, 0); camera.updateProjectionMatrix(); draw(renderer, scene, camera, world.kind === 'slum'); return renderer.domElement;
+  }, () => { Object.assign(LOBBY, keep); renderer.setPixelRatio(ratio); fit(); });
+  return 'share.jpg를 저장했습니다';
+}
 /* 콘솔에서 값 바꿔 보기: T.run = 8, GUN.speed = 80 */
-Object.assign(window, { GFX, T, GUN, me, LOBBY, LEAN });
+Object.assign(window, { GFX, T, GUN, me, LOBBY, LEAN, poster });

@@ -12,6 +12,7 @@ import { buildRoom } from './room.js';
 const BUILD = { city: buildCity, slum: buildSlum, park: buildPark, room: buildRoom };
 export const world = { kind: '', night: false };
 const made = {}; let scene, renderer, mixed = null;
+export const hasMap = k => !!made[k];
 const swap = (a, b) => a.splice(0, a.length, ...b);
 function make(kind) { const root = new THREE.Group(), m = BUILD[kind](root, renderer); m.root = root; m.skin = makeSkin(root); scene.add(root); return made[kind] = m; }
 export function buildWorld(s, r) { scene = s; renderer = r; setMap('city', 0); }

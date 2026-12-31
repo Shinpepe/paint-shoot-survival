@@ -85,7 +85,38 @@ button.t{height:36px;background:none;color:var(--soft)}button.t:hover{color:var(
   "three":"https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js",
   "trystero": "https://esm.run/trystero@0.26"
 }}</script>
+<meta property="og:type" content="website">
+<meta property="og:title" content="Paint Shoot Survival">
+<meta property="og:description" content="친구와 최대 4명이 즐기는 물감 총싸움, 설치 없이 바로 시작">
+<meta property="og:image" content="https://shinpepe.github.io/paint-shoot-survival/share.jpg?v=1">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cg fill='%23ff4f7b'%3E%3Ccircle cx='15' cy='16' r='9'/%3E%3Ccircle cx='23' cy='9' r='4'/%3E%3Ccircle cx='6' cy='9' r='3'/%3E%3Ccircle cx='25' cy='22' r='3'/%3E%3Ccircle cx='9' cy='26' r='4'/%3E%3Ccircle cx='28' cy='15' r='2'/%3E%3C/g%3E%3C/svg%3E">
 </head><body>
+<style>
+#load{position:fixed;inset:0;z-index:99;background:#fff;color:#1d2433;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:26px;text-align:center;font-family:"Black Han Sans","Malgun Gothic",sans-serif}
+#load.off{opacity:0;visibility:hidden;transition:opacity .25s,visibility .25s}
+#loadL{font-size:clamp(44px,9vw,104px);line-height:.92;transform:rotate(-3deg)}
+#loadL b{display:block;font-weight:400;color:#ff4f7b}
+#loadL span{display:block;font-size:.62em}
+#loadD{display:flex;gap:16px;height:56px;align-items:flex-end}
+#loadD i{width:22px;height:22px;border-radius:50%;background:#ff4f7b;will-change:transform;animation:loadBob .9s cubic-bezier(.4,0,.6,1) infinite alternate}
+#loadD i:nth-child(2){background:#2f9bff;animation-delay:.15s}
+#loadD i:nth-child(3){background:#ffa81f;animation-delay:.3s}
+#loadD i:nth-child(4){background:#35c46a;animation-delay:.45s}
+#load.off i{animation-play-state:paused}
+@keyframes loadBob{to{transform:translateY(-32px)}}
+#loadT{font-size:26px}
+#ring{position:fixed;left:50%;top:50%;width:90vh;height:90vh;transform:translate(-50%,-50%);pointer-events:none;display:none}
+#ring.on{display:block}
+#big small{font-size:.55em}
+</style>
+<svg id="ring" viewBox="-180 -180 360 360" aria-hidden="true"><g id="ringG" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M-58.1 -114A128 128 0 0 1 58.1 -114" stroke="#fff" stroke-width="17"/><path d="M0 -155L-14.3 -136.2L14.3 -136.2Z" fill="currentColor" stroke="#fff" stroke-width="6" paint-order="stroke"/><path d="M-58.1 -114A128 128 0 0 1 58.1 -114" stroke="currentColor" stroke-width="11"/></g></svg>
+<div id="load"><div id="loadL"><b>PAINT</b><span>SHOOT SURVIVAL</span></div><div id="loadD"><i></i><i></i><i></i><i></i></div><div id="loadT">낮 도심지 준비 중</div></div>
+<script>
+addEventListener('error', e => { if (e.target === window || e.target.tagName === 'SCRIPT') document.getElementById('loadT').textContent = '불러오지 못했습니다. 새로고침 해주세요'; }, true);
+</script>
 <div id="hud"><div id="scope"></div><div id="cross"><i></i><i></i><i></i><i></i></div><div id="mark">+</div><div id="ammo"></div><div id="slots"></div><div id="tip"></div><svg id="cook" viewBox="0 0 64 64" style="display:none"><circle cx="32" cy="32" r="25" fill="#0007" stroke="#0006" stroke-width="7"/><circle id="cookA" cx="32" cy="32" r="25" fill="none" stroke="#fff" stroke-width="7" stroke-dasharray="157.1" transform="rotate(-90 32 32)"/><text id="cookT" x="32" y="39" text-anchor="middle" font-size="19" font-weight="700" fill="#fff"></text></svg><div id="top"><div id="board"></div><div id="score"></div></div><div id="feed"></div><div id="big"></div></div>
 <div id="menu">
   <svg id="spill" viewBox="0 0 500 900" preserveAspectRatio="none" aria-hidden="true">
